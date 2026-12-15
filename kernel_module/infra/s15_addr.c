@@ -142,6 +142,13 @@ int ksu_k7x_resolver_init(void)
         pr_err("k7x: kallsyms_lookup_name unavailable\n");
         return -ENOENT;
     }
+    {
+        /* If the caller supplied _stext (kallsyms commonly exposes only
+         * that), convert to the _text base used by all F20 offsets. */
+        unsigned long rounded = ksu_s15_kbase & ~0x1fffffUL;
+        if (ksu_s15_kbase == rounded + 0x1000)
+            ksu_s15_kbase = rounded + 0x080000;
+    }
     if (!ksu_s15_kbase) {
         /* Derive _text from the REAL function body (0x...8349338), not its
          * .cfi_jt alias in the module-export area (0x...96ba088). */
