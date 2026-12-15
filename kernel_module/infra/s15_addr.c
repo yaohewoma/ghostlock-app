@@ -142,13 +142,15 @@ int ksu_k7x_resolver_init(void)
         return -ENOENT;
     }
     if (!ksu_s15_kbase) {
-        /* kallsyms gives the runtime text directly; the module mostly needs
-         * kbase for the few data offsets.  Derive _text from the known
-         * kallsyms_lookup_name link offset if the loader did not pass it. */
+        /* Derive _text from kallsyms_lookup_name.  F20 link offset of the
+         * function is 0x2C9338; only needed for stripped data symbols. */
         unsigned long kln = ksu_kln("kallsyms_lookup_name");
         if (kln)
             ksu_s15_kbase = kln - 0x002C9338UL;
     }
+    if (!s15_kbase_valid())
+        pr_warn("k7x: kbase invalid (0x%lx); pass kbase=<runtime _text VA>\n",
+                ksu_s15_kbase);
     pr_info("k7x: resolver kbase=0x%lx kln=0x%lx\n", ksu_s15_kbase,
             (unsigned long)ksu_kln);
     return 0;

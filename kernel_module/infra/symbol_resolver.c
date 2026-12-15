@@ -20,12 +20,9 @@ unsigned long find_kernel_symbol_exact(const char *symbol_name)
     if (!symbol_name || !symbol_name[0])
         return 0;
 
-    if (!s15_kbase_valid()) {
-        pr_err("ksu_s15: kbase not set or invalid (0x%lx) — insmod with kbase=<runtime _text VA>\n",
-               ksu_s15_kbase);
-        return 0;
-    }
-
+    /* F20 exports kallsyms_lookup_name, so function symbols resolve even
+     * when kbase was not supplied.  Only stripped *data* symbols need the
+     * kbase link-offset table; s15_runtime_addr() derives kbase from kln. */
     return s15_runtime_addr(symbol_name);
 }
 
