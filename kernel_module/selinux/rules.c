@@ -554,6 +554,7 @@ out_free:
 
 #include "ss/services.h"
 #include "avc_ss.h"
+#include "k7x_resolve.h"
 
 #ifndef ALL
 #define ALL NULL

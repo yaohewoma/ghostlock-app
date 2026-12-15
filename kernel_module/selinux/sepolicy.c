@@ -36,6 +36,7 @@ static inline struct selinux_state *ksu_s15_selinux_state(void)
 
 #include "klog.h" // IWYU pragma: keep
 #include "ss/symtab.h"
+#include "k7x_resolve.h"
 
 #define KSU_SUPPORT_ADD_TYPE
 
