@@ -59,6 +59,7 @@ EXPORTED mutex_lock
 EXPORTED mutex_lock_interruptible
 EXPORTED mutex_unlock
 EXPORTED param_ops_bool
+MISSING  param_ops_int
 MISSING  param_ops_ulong
 EXPORTED prepare_to_wait_event
 EXPORTED printk

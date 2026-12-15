@@ -58,6 +58,7 @@
                  U mutex_lock_interruptible
                  U mutex_unlock
                  U param_ops_bool
+                 U param_ops_int
                  U param_ops_ulong
                  U prepare_to_wait_event
                  U printk
