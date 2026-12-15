@@ -30,13 +30,19 @@
 
 #if defined(__aarch64__) && LINUX_VERSION_CODE < KERNEL_VERSION(4, 19, 0)
 
-#define K7X_ROOTGUARD_OFF       0x00004C84UL
-#define K7X_ROOTGUARD_BRANCH_OFF 0x00004CE0UL
-#define K7X_ROOTGUARD_RET_OFF    0x00004CFCUL
+#define K7X_ROOTGUARD_OFF          0x00004C84UL
+#define K7X_ROOTGUARD_REAL_BRANCH  0x00004CE0UL
+#define K7X_ROOTGUARD_EUID_BRANCH  0x00004CECUL
+#define K7X_ROOTGUARD_FSUID_BRANCH 0x00004CF8UL
+#define K7X_ROOTGUARD_MISMATCH_OFF 0x00004D08UL
+#define K7X_ROOTGUARD_RET_OFF      0x00004CFCUL
 
-/* b 0xffffff8008084cfc from 0x...84ce0: imm26=7 -> 0x14000007 */
-#define K7X_BYPASS_INSN 0x14000007U
-#define K7X_ORIG_BRANCH 0x54000141U
+/* b 0x...84cfc from 0x...84d08: imm26=-3 -> 0x17fffffd.
+ * All three uid mismatch branches converge at 0x4d08.  Patching that single
+ * instruction covers real/effective/fs uid changes; patching only the first
+ * branch would leave euid/fsuid reboots active. */
+#define K7X_BYPASS_INSN 0x17fffffdU
+#define K7X_ORIG_MISMATCH 0xf102575fU /* cmp x26,#0x95 */
 
 static u32 *rootguard_branch;
 static u32 rootguard_orig;
@@ -53,9 +59,8 @@ static int read_insn(unsigned long addr, u32 *out)
 
 int ksu_k7x_rootguard_init(void)
 {
-    unsigned long fn;
-    unsigned long branch, retaddr;
-    u32 first = 0, orig = 0;
+    unsigned long fn, branch, retaddr;
+    u32 first = 0, orig = 0, b_real = 0, b_euid = 0, b_fsuid = 0;
     int ret;
 
     if (!s15_kbase_valid()) {
@@ -67,16 +72,20 @@ int ksu_k7x_rootguard_init(void)
      * the real safety gate here. */
     fn = ksu_s15_kbase + K7X_ROOTGUARD_OFF;
 
-    branch = fn + (K7X_ROOTGUARD_BRANCH_OFF - K7X_ROOTGUARD_OFF);
+    branch = fn + (K7X_ROOTGUARD_MISMATCH_OFF - K7X_ROOTGUARD_OFF);
     retaddr = fn + (K7X_ROOTGUARD_RET_OFF - K7X_ROOTGUARD_OFF);
-    if (read_insn(fn, &first) || read_insn(branch, &orig))
+    if (read_insn(fn, &first) || read_insn(branch, &orig) ||
+        read_insn(fn + (K7X_ROOTGUARD_REAL_BRANCH - K7X_ROOTGUARD_OFF), &b_real) ||
+        read_insn(fn + (K7X_ROOTGUARD_EUID_BRANCH - K7X_ROOTGUARD_OFF), &b_euid) ||
+        read_insn(fn + (K7X_ROOTGUARD_FSUID_BRANCH - K7X_ROOTGUARD_OFF), &b_fsuid))
         return -EFAULT;
-    if (first != 0xaa1e03f5U || orig != K7X_ORIG_BRANCH) {
-        pr_err("k7x rootguard: signature mismatch first=%08x branch=%08x "
-               "(expected aa1e03f5/54000141)\n", first, orig);
+    if (first != 0xaa1e03f5U || orig != K7X_ORIG_MISMATCH ||
+        b_real != 0x54000141U || b_euid != 0x540000e1U || b_fsuid != 0x54000081U) {
+        pr_err("k7x rootguard: signature mismatch first=%08x entry=%08x "
+               "branches=%08x/%08x/%08x\n", first, orig, b_real, b_euid, b_fsuid);
         return -EILSEQ;
     }
-    if (retaddr != branch + 28)
+    if (retaddr + 12 != branch)
         return -EINVAL;
 
     rootguard_branch = (u32 *)branch;
