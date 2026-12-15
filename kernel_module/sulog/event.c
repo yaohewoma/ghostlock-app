@@ -93,11 +93,13 @@ static void ksu_sulog_fill_task_info(struct ksu_sulog_event *event, __u16 event_
     event->version = KSU_SULOG_EVENT_VERSION;
     event->event_type = event_type;
     event->retval = retval;
-    /* S15: task_pid_nr()/task_tgid_nr() inline &init_pid_ns (unexported) —
-     * pass the real namespace address from the hardcoded table instead. */
-    event->pid = task_pid_nr_ns(current, (struct pid_namespace *)s15_runtime_addr("init_pid_ns"));
-    event->tgid = task_tgid_nr_ns(current, (struct pid_namespace *)s15_runtime_addr("init_pid_ns"));
-    event->ppid = task_ppid_nr_ns(current, (struct pid_namespace *)s15_runtime_addr("init_pid_ns"));
+    /* F20 has KALLSYMS_ALL=n and init_pid_ns has no link offset in our table.
+     * Passing NULL is the documented kernel fallback: __task_pid_nr_ns()
+     * substitutes task_active_pid_ns(current).  Never pass an unresolved 0
+     * explicitly: that dereferences NULL inside pid_nr_ns(). */
+    event->pid = task_pid_nr_ns(current, NULL);
+    event->tgid = task_tgid_nr_ns(current, NULL);
+    event->ppid = task_ppid_nr_ns(current, NULL);
     event->uid = current_uid().val;
     event->euid = current_euid().val;
     get_task_comm(event->comm, current);

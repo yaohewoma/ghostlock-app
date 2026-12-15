@@ -27,6 +27,7 @@ jobs:
           name: k7x-ksu-raw
           path: |
             out/ksu_raw.ko
+            out/kernelsu.ko
             out/undefined_symbols.txt
             out/symbol_export_check.txt
             out/build.log

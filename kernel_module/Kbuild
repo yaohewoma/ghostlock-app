@@ -1,63 +1,66 @@
-ksu_raw-objs := core/init.o
+# Internal module name MUST be "kernelsu": ksud and the standard KernelSU
+# userspace detect it through /proc/modules, not the file name.  The build
+# script also emits a ksu_raw.ko copy for the existing exploit-side loader.
+kernelsu-objs := core/init.o
 
-ksu_raw-objs += infra/s15_addr.o
-ksu_raw-objs += feature/kernel_umount.o
-ksu_raw-objs += infra/s15_glue.o
-ksu_raw-objs += infra/s15_glue_asm.o
-ksu_raw-objs += feature/module_blacklist.o
-ksu_raw-objs += feature/sulog.o
-ksu_raw-objs += feature/sucompat.o
+kernelsu-objs += infra/s15_addr.o
+kernelsu-objs += feature/kernel_umount.o
+kernelsu-objs += infra/s15_glue.o
+kernelsu-objs += infra/s15_glue_asm.o
+kernelsu-objs += feature/module_blacklist.o
+kernelsu-objs += feature/sulog.o
+kernelsu-objs += feature/sucompat.o
 
-ksu_raw-objs += hook/lsm_hook.o
-ksu_raw-objs += hook/setuid_hook.o
-ksu_raw-objs += hook/syscall_event_bridge.o
-ksu_raw-objs += hook/syscall_hook_manager.o
-ksu_raw-objs += hook/tp_marker.o
+kernelsu-objs += hook/lsm_hook.o
+kernelsu-objs += hook/setuid_hook.o
+kernelsu-objs += hook/syscall_event_bridge.o
+kernelsu-objs += hook/syscall_hook_manager.o
+kernelsu-objs += hook/tp_marker.o
 ifeq ($(CONFIG_ARM64),y)
-ksu_raw-objs += hook/arm64/patch_memory.o
-ksu_raw-objs += hook/arm64/syscall_hook.o
+kernelsu-objs += hook/arm64/patch_memory.o
+kernelsu-objs += hook/arm64/syscall_hook.o
 else ifeq ($(CONFIG_X86_64),y)
-ksu_raw-objs += hook/x86_64/patch_memory.o
-ksu_raw-objs += hook/x86_64/syscall_hook.o
+kernelsu-objs += hook/x86_64/patch_memory.o
+kernelsu-objs += hook/x86_64/syscall_hook.o
 else ifeq ($(CONFIG_RISCV),y)
-ksu_raw-objs += hook/riscv64/patch_memory.o
-ksu_raw-objs += hook/riscv64/syscall_hook.o
+kernelsu-objs += hook/riscv64/patch_memory.o
+kernelsu-objs += hook/riscv64/syscall_hook.o
 endif
 
-ksu_raw-objs += infra/file_wrapper.o
-ksu_raw-objs += infra/event_queue.o
-ksu_raw-objs += infra/seccomp_cache.o
-ksu_raw-objs += infra/su_mount_ns.o
-ksu_raw-objs += infra/symbol_resolver.o
+kernelsu-objs += infra/file_wrapper.o
+kernelsu-objs += infra/event_queue.o
+kernelsu-objs += infra/seccomp_cache.o
+kernelsu-objs += infra/su_mount_ns.o
+kernelsu-objs += infra/symbol_resolver.o
 
 ifneq ($(CONFIG_KSU_DISABLE_MANAGER),y)
-ksu_raw-objs += manager/apk_sign.o
-ksu_raw-objs += manager/pkg_observer.o
-ksu_raw-objs += manager/throne_tracker.o
+kernelsu-objs += manager/apk_sign.o
+kernelsu-objs += manager/pkg_observer.o
+kernelsu-objs += manager/throne_tracker.o
 endif
 
-ksu_raw-objs += policy/allowlist.o
-ksu_raw-objs += policy/app_profile.o
-ksu_raw-objs += policy/feature.o
+kernelsu-objs += policy/allowlist.o
+kernelsu-objs += policy/app_profile.o
+kernelsu-objs += policy/feature.o
 
-ksu_raw-objs += runtime/boot_event.o
-ksu_raw-objs += runtime/ksud_integration.o
+kernelsu-objs += runtime/boot_event.o
+kernelsu-objs += runtime/ksud_integration.o
 
-ksu_raw-objs += selinux/selinux.o
-ksu_raw-objs += selinux/rules.o
-ksu_raw-objs += selinux/sepolicy.o
+kernelsu-objs += selinux/selinux.o
+kernelsu-objs += selinux/rules.o
+kernelsu-objs += selinux/sepolicy.o
 
-ksu_raw-objs += sulog/event.o
-ksu_raw-objs += sulog/fd.o
+kernelsu-objs += sulog/event.o
+kernelsu-objs += sulog/fd.o
 
-ksu_raw-objs += supercall/dispatch.o
-ksu_raw-objs += supercall/perm.o
-ksu_raw-objs += supercall/supercall.o
+kernelsu-objs += supercall/dispatch.o
+kernelsu-objs += supercall/perm.o
+kernelsu-objs += supercall/supercall.o
 
-ksu_raw-objs += feature/adb_root.o
+kernelsu-objs += feature/adb_root.o
 
-ksu_raw-objs += feature/selinux_hide.o
-ksu_raw-objs += feature/shell_su_adb_only.o
+kernelsu-objs += feature/selinux_hide.o
+kernelsu-objs += feature/shell_su_adb_only.o
 
 ifdef KBUILD_EXTMOD
 ifeq ($(CONFIG_KSU_DISABLE_MANAGER),y)
@@ -93,7 +96,7 @@ endif
 
 ccflags-y += -I$(KSU_KERNEL_DIR) -I$(KSU_KERNEL_DIR)/include
 
-obj-m += ksu_raw.o
+obj-m += kernelsu.o
 
 MDIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 

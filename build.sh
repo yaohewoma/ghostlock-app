@@ -83,10 +83,14 @@ echo "== [6/6] build kernel_module"
 make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- M="$MOD" modules -j"$(nproc)" \
     > "$OUT/build.log" 2>&1 || { tail -80 "$OUT/build.log"; exit 1; }
 
-KO="$MOD/ksu_raw.ko"
-test -f "$KO" || { echo "FATAL: $KO not produced"; tail -60 "$OUT/build.log"; exit 1; }
+KO="$MOD/kernelsu.ko"
+test -f "$KO" || { echo "FATAL: $KO not produced"; tail -80 "$OUT/build.log"; exit 1; }
 aarch64-linux-gnu-strip -d "$KO" 2>/dev/null || true
+cp "$KO" "$OUT/kernelsu.ko"
+# Compatibility copy: old exploit-side scripts expect this file name.  The
+# embedded module name (and therefore /proc/modules) remains "kernelsu".
 cp "$KO" "$OUT/ksu_raw.ko"
+cp "$KO" "$MOD/ksu_raw.ko"
 
 echo "== diagnostics"
 aarch64-linux-gnu-nm -u "$KO" > "$OUT/undefined_symbols.txt" 2>&1 || true

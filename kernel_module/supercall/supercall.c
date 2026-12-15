@@ -171,7 +171,7 @@ long __nocfi ksu_hook_reboot(int orig_nr, const struct pt_regs *regs)
         ksu_install_fd_for_current((int __user *)PT_REGS_SYSCALL_PARM4(regs));
         return 0;
     }
-    return ksu_syscall_table[orig_nr](regs);
+    return ksu_syscall_orig_nr(orig_nr, regs);
 }
 
 #ifdef CONFIG_KPROBES

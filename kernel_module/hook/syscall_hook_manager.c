@@ -136,13 +136,20 @@ void __init ksu_syscall_hook_manager_init(void)
     syscall_unregfunc_rp = init_kretprobe("syscall_unregfunc", syscall_unregfunc_handler);
 #endif
 
-    // Register syscall hooks via dispatcher
-    ksu_register_syscall_hook(__NR_setresuid, ksu_hook_setresuid);
-    ksu_register_syscall_hook(__NR_execve, ksu_hook_execve);
-    ksu_register_syscall_hook(__NR_execveat, ksu_hook_execveat);
-    ksu_register_syscall_hook(__NR_newfstatat, ksu_hook_newfstatat);
-    ksu_register_syscall_hook(__NR_faccessat, ksu_hook_faccessat);
-    ksu_register_syscall_hook(__NR_reboot, ksu_hook_reboot);
+    // Register syscall hooks via dispatcher.  On K7x these are direct table
+    // patches; a failed patch must be visible in insmod logs/verdict.
+    ret = ksu_register_syscall_hook(__NR_setresuid, ksu_hook_setresuid);
+    if (ret) pr_err("hook_manager: setresuid hook failed: %d\n", ret);
+    ret = ksu_register_syscall_hook(__NR_execve, ksu_hook_execve);
+    if (ret) pr_err("hook_manager: execve hook failed: %d\n", ret);
+    ret = ksu_register_syscall_hook(__NR_execveat, ksu_hook_execveat);
+    if (ret) pr_err("hook_manager: execveat hook failed: %d\n", ret);
+    ret = ksu_register_syscall_hook(__NR_newfstatat, ksu_hook_newfstatat);
+    if (ret) pr_err("hook_manager: newfstatat hook failed: %d\n", ret);
+    ret = ksu_register_syscall_hook(__NR_faccessat, ksu_hook_faccessat);
+    if (ret) pr_err("hook_manager: faccessat hook failed: %d\n", ret);
+    ret = ksu_register_syscall_hook(__NR_reboot, ksu_hook_reboot);
+    if (ret) pr_err("hook_manager: reboot hook failed: %d\n", ret);
 
 #ifdef CONFIG_HAVE_SYSCALL_TRACEPOINTS
 /* K7x: CONFIG_FTRACE_SYSCALLS is not set, so __tracepoint_sys_enter is absent.

@@ -12,10 +12,10 @@ int ksu_k7x_resolver_init(void);
 void ksu_s15_glue_init(void);
 
 /*
- * S15 native sys_call_table link offset (RELA scan, T1 base; entries are
- * function pointers to __arm64_sys_* wrappers, 8 bytes each).
+ * F20 sys_call_table link offset (el0_svc adrp x27 -> 0x...9cdf000).
+ * Entries are 8-byte pointers to legacy sys_* functions / CFI stubs.
  */
-#define KSU_S15_SYSCALL_TABLE_OFFSET 0x17808a8UL
+#define KSU_S15_SYSCALL_TABLE_OFFSET 0x01C5F000UL
 
 /* syscall numbers needed by ksyscall() users (asm-generic unistd) */
 #define KSU_S15_SYS_NR_close 57

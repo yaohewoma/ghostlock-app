@@ -225,7 +225,10 @@ static bool is_sid_match(const struct cred *cred, u32 cached_sid, const char *fa
     if (__security_secid_to_secctx(tsec->sid, &ctx)) {
         return false;
     }
-    result = strncmp(fallback_context, ctx.context, ctx.len) == 0;
+    /* ctx.len excludes the terminating NUL; comparing it to strlen(fallback)
+     * would read one byte past the context string. */
+    result = strlen(fallback_context) == ctx.len &&
+             strncmp(fallback_context, ctx.context, ctx.len) == 0;
     __security_release_secctx(&ctx);
     return result;
 }

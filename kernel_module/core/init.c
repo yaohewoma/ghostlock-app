@@ -94,6 +94,8 @@ module_param_named(bundled, ksu_bundled, bool, 0);
 
 int __init kernelsu_init(void)
 {
+    int ret;
+
     ksu_k7x_resolver_init(); /* F20 kallsyms-first resolver, before glue */
     ksu_s15_glue_init(); /* S15: wire unexported kernel calls before anything else */
     pr_info("welcome to KernelSU version " __stringify(KERNEL_SU_VERSION) ", package name " KSU_PACKAGE_NAME "\n");
@@ -140,6 +142,11 @@ int __init kernelsu_init(void)
 
     ksu_init_symbol_resolver();
     ksu_syscall_hook_init();
+    if (!ksu_syscall_hook_ready()) {
+        pr_err("K7x: syscall table unavailable; refusing to load a half-working KSU\n");
+        ret = -ENOENT;
+        goto err_free_cred;
+    }
 
     // Block modules early, before vendor modules are loaded in second stage.
     ksu_module_blacklist_init();
@@ -209,6 +216,11 @@ int __init kernelsu_init(void)
 #endif
 #endif
     return 0;
+
+err_free_cred:
+    put_cred(ksu_cred);
+    ksu_cred = NULL;
+    return ret;
 }
 
 void __exit kernelsu_exit(void)

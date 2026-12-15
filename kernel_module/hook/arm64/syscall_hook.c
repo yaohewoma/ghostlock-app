@@ -28,6 +28,25 @@ int ksu_dispatcher_nr = -1;
  * and make ksu_syscall_table point at it after init. */
 static syscall_fn_t ksu_orig_syscall_table[KSU_S15_NR_SYSCALLS];
 
+/* Legacy 4.14 table ABI: long sys_foo(unsigned long a0..a5).  Cast through
+ * a six-argument prototype; the caller's saved pt_regs provides exactly the
+ * x0-x5 values userspace passed at syscall entry.  Do not call the table
+ * entry with regs as its first argument. */
+typedef long (*k7x_legacy_syscall_fn_t)(unsigned long, unsigned long,
+                                        unsigned long, unsigned long,
+                                        unsigned long, unsigned long);
+
+long __nocfi ksu_k7x_invoke_legacy_syscall(syscall_fn_t fn,
+                                           const struct pt_regs *regs)
+{
+    k7x_legacy_syscall_fn_t legacy = (k7x_legacy_syscall_fn_t)fn;
+
+    if (!legacy || !regs)
+        return -ENOSYS;
+    return legacy(regs->regs[0], regs->regs[1], regs->regs[2],
+                  regs->regs[3], regs->regs[4], regs->regs[5]);
+}
+
 /* Hook registration table — read with READ_ONCE from tracepoint/dispatcher
  * context, written with WRITE_ONCE from init/exit context. */
 static ksu_syscall_hook_fn syscall_hooks[__NR_syscalls];
@@ -54,8 +73,15 @@ static int patch_syscall_table(int nr, syscall_fn_t fn)
             (unsigned long)READ_ONCE(ksu_live_syscall_table[nr]),
             (unsigned long)fn);
 
-    if (ksu_patch_text(&ksu_live_syscall_table[nr], &fn, sizeof(fn), KSU_PATCH_TEXT_FLUSH_DCACHE)) {
+    if (ksu_patch_text(&ksu_live_syscall_table[nr], &fn, sizeof(fn),
+                       KSU_PATCH_TEXT_FLUSH_DCACHE | KSU_PATCH_TEXT_FLUSH_ICACHE)) {
         pr_err("patch syscall %d failed\n", nr);
+        return -EIO;
+    }
+    if (READ_ONCE(ksu_live_syscall_table[nr]) != fn) {
+        pr_err("patch syscall %d verification failed: now 0x%lx expected 0x%lx\n",
+               nr, (unsigned long)READ_ONCE(ksu_live_syscall_table[nr]),
+               (unsigned long)fn);
         return -EIO;
     }
 
@@ -98,7 +124,14 @@ void ksu_syscall_table_hook(int nr, syscall_fn_t fn, syscall_fn_t *old)
         }
     }
 
-    patch_syscall_table(nr, fn);
+    if (patch_syscall_table(nr, fn)) {
+        /* Do not leave syscall_hooks[nr] set: the direct wrapper would never
+         * run, but a later unhook could restore a partially recorded slot. */
+        if (!found)
+            hooked_count--;
+        if (old)
+            *old = NULL;
+    }
 
     mutex_unlock(&hooked_entries_lock);
 }
@@ -189,7 +222,7 @@ static long __nocfi ksu_syscall_dispatcher(const struct pt_regs *regs)
     static long __nocfi ksu_direct_##_name(const struct pt_regs *regs)                    \
     {                                                                                      \
         ksu_syscall_hook_fn fn = READ_ONCE(syscall_hooks[_nr]);                            \
-        return fn ? fn(_nr, regs) : ksu_orig_syscall_table[_nr](regs);                     \
+        return fn ? fn(_nr, regs) : ksu_syscall_orig_fn(ksu_orig_syscall_table[_nr], regs); \
     }
 
 KSU_DEFINE_DIRECT_WRAPPER(setresuid, __NR_setresuid)
@@ -238,6 +271,11 @@ int ksu_register_syscall_hook(int nr, ksu_syscall_hook_fn fn)
     }
     WRITE_ONCE(syscall_hooks[nr], fn);
     ksu_syscall_table_hook(nr, wrapper, NULL);
+    if (READ_ONCE(ksu_live_syscall_table[nr]) != wrapper) {
+        WRITE_ONCE(syscall_hooks[nr], NULL);
+        pr_err("failed to install direct syscall hook for nr=%d\n", nr);
+        return -EIO;
+    }
     pr_info("registered direct syscall hook for nr=%d\n", nr);
     return 0;
 }
@@ -260,6 +298,31 @@ bool ksu_has_syscall_hook(int nr)
     return READ_ONCE(syscall_hooks[nr]) != NULL;
 }
 
+static bool ksu_syscall_table_sane(void)
+{
+    unsigned long text_start, text_end;
+    int i, valid = 0;
+
+    if (!s15_kbase_valid() || !ksu_live_syscall_table)
+        return false;
+    text_start = ksu_s15_kbase;
+    text_end = text_start + 0x04000000UL; /* F20 kernel Image < 64 MiB */
+
+    for (i = 0; i < KSU_S15_NR_SYSCALLS; i++) {
+        unsigned long fn = (unsigned long)READ_ONCE(ksu_live_syscall_table[i]);
+        if (fn >= text_start && fn < text_end)
+            valid++;
+    }
+    pr_info("syscall table sanity: %d/%d entries in kernel image range\n",
+            valid, KSU_S15_NR_SYSCALLS);
+    return valid >= (KSU_S15_NR_SYSCALLS * 3 / 4);
+}
+
+bool ksu_syscall_hook_ready(void)
+{
+    return ksu_syscall_table != NULL && ksu_live_syscall_table != NULL;
+}
+
 void __init ksu_syscall_hook_init(void)
 {
     int i;
@@ -269,8 +332,11 @@ void __init ksu_syscall_hook_init(void)
     ksu_live_syscall_table = (syscall_fn_t *)ksu_resolve_symbol_for_functable_hook("sys_call_table");
     pr_info("sys_call_table(live)=0x%lx\n", (unsigned long)ksu_live_syscall_table);
 
-    if (!ksu_live_syscall_table)
+    if (!ksu_live_syscall_table || !ksu_syscall_table_sane()) {
+        pr_err("refusing to initialise hooks: sys_call_table address/contents invalid\n");
+        ksu_live_syscall_table = NULL;
         return;
+    }
 
     for (i = 0; i < KSU_S15_NR_SYSCALLS; i++)
         ksu_orig_syscall_table[i] = READ_ONCE(ksu_live_syscall_table[i]);
