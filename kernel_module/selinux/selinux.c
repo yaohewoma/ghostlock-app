@@ -17,6 +17,10 @@ static inline struct selinux_state *ksu_s15_selinux_state(void)
         p = (struct selinux_state *)s15_runtime_addr("selinux_state");
     return p;
 }
+struct selinux_state *ksu_k7x_selinux_state(void)
+{
+    return ksu_s15_selinux_state();
+}
 #define selinux_state (*ksu_s15_selinux_state())
 
 /* S15: objsec.h's selinux_cred() reads the unexported selinux_blob_sizes.

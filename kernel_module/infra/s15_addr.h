@@ -32,11 +32,15 @@ static inline void *ksu_s15_syscall_fn(unsigned int nr)
     return (void *)(*slot);
 }
 
-/* helper: verify kbase sanity — _text maps to a kernel VA */
+/* helper: verify kbase sanity — _text is in the 256MB kernel VA window and
+ * has the fixed link low bits (slide is 2MB aligned).  The high 32 bits are
+ * NOT fixed: KASLR moves the image within 0xffffff80_00000000..bfffffff. */
 static inline int s15_kbase_valid(void)
 {
 #ifdef __aarch64__
-    return (ksu_s15_kbase & 0xffffffffUL) == 0x80800000UL && (ksu_s15_kbase >> 32) == 0xffffff80UL;
+    return ksu_s15_kbase >= 0xffffff8000000000UL &&
+           ksu_s15_kbase <  0xffffffc000000000UL &&
+           (ksu_s15_kbase & 0x1fffffUL) == 0x080000UL;
 #else
     return ksu_s15_kbase != 0;
 #endif

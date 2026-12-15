@@ -15,6 +15,7 @@
 #define ADBD_CONTEXT "u:r:adbd:s0"
 
 void setup_selinux(const char *, struct cred *);
+struct selinux_state *ksu_k7x_selinux_state(void);
 
 void setenforce(bool);
 
