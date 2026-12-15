@@ -122,8 +122,15 @@ $(warning -- KernelSU: Git not detected, make sure git is installed in your PATH
 endif
 
 
-# Calculate version if git version is available
-ifdef KSU_GIT_VERSION_VALID
+# K7x: the upload/build repository gains a CI log commit on every run, so a
+# raw rev-list count would change the KSU protocol version on every build.
+# Keep it pinned unless the caller explicitly overrides it.
+KSU_K7X_VERSION ?= 30603
+ifneq ($(KSU_K7X_VERSION),)
+KSU_VERSION := $(KSU_K7X_VERSION)
+$(info -- KernelSU version (K7x pinned): $(KSU_VERSION))
+ccflags-y += -DKSU_VERSION=$(KSU_VERSION)
+else ifdef KSU_GIT_VERSION_VALID
 # ksu_version: major * 10000 + git version + 200 for historical reasons
 $(eval KSU_VERSION=$(shell expr 30000 + $(KSU_GIT_VERSION)))
 $(info -- KernelSU version: $(KSU_VERSION))

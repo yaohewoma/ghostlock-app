@@ -6,6 +6,7 @@
 #include <linux/mutex.h>
 #include <asm/cacheflush.h>
 #include "infra/symbol_resolver.h"
+#include "infra/s15_addr.h"
 #include "../patch_memory.h"
 #include "arch.h"
 
@@ -107,7 +108,7 @@ void ksu_syscall_table_hook(int nr, syscall_fn_t fn, syscall_fn_t *old)
 
     // Record for later restoration
     int i;
-    bool found = false;
+    bool found = false, added = false;
     for (i = 0; i < hooked_count; i++) {
         if (hooked_entries[i].nr == nr) {
             found = true;
@@ -119,6 +120,7 @@ void ksu_syscall_table_hook(int nr, syscall_fn_t fn, syscall_fn_t *old)
             hooked_entries[hooked_count].nr = nr;
             hooked_entries[hooked_count].orig = orig;
             hooked_count++;
+            added = true;
         } else {
             pr_warn("hooked_entries full, cannot track syscall %d for restoration\n", nr);
         }
@@ -127,7 +129,7 @@ void ksu_syscall_table_hook(int nr, syscall_fn_t fn, syscall_fn_t *old)
     if (patch_syscall_table(nr, fn)) {
         /* Do not leave syscall_hooks[nr] set: the direct wrapper would never
          * run, but a later unhook could restore a partially recorded slot. */
-        if (!found)
+        if (added)
             hooked_count--;
         if (old)
             *old = NULL;
