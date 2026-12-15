@@ -218,7 +218,6 @@ int escape_with_root_profile(void)
     for_each_thread (p, t) {
         ksu_set_task_tracepoint_flag(t);
     }
-
     setup_mount_ns(profile->namespaces);
     ksu_put_root_profile(profile);
     return 0;
