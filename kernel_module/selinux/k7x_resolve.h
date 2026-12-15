@@ -17,13 +17,15 @@ static inline int k7x_avc_ss_reset(struct selinux_avc *avc, u32 seqno)
 }
 #define avc_ss_reset k7x_avc_ss_reset
 
-static inline int k7x_avtab_insert_nonunique(struct avtab *a, struct avtab_key *k,
-                                              struct avtab_datum *d)
+static inline struct avtab_node *k7x_avtab_insert_nonunique(struct avtab *a,
+                                                             struct avtab_key *k,
+                                                             struct avtab_datum *d)
 {
-    typedef int (*fn_t)(struct avtab *, struct avtab_key *, struct avtab_datum *);
+    typedef struct avtab_node *(*fn_t)(struct avtab *, struct avtab_key *,
+                                       struct avtab_datum *);
     static fn_t fn;
     if (!fn) fn = (fn_t)s15_runtime_addr("avtab_insert_nonunique");
-    return fn ? fn(a, k, d) : -ENOENT;
+    return fn ? fn(a, k, d) : NULL;
 }
 #define avtab_insert_nonunique k7x_avtab_insert_nonunique
 
@@ -65,12 +67,12 @@ static inline int k7x_ebitmap_set_bit(struct ebitmap *e, unsigned long bit, int 
 }
 #define ebitmap_set_bit k7x_ebitmap_set_bit
 
-static inline int k7x_hashtab_insert(struct hashtab *h, void *key, void *datum, gfp_t gfp)
+static inline int k7x_hashtab_insert(struct hashtab *h, void *key, void *datum)
 {
-    typedef int (*fn_t)(struct hashtab *, void *, void *, gfp_t);
+    typedef int (*fn_t)(struct hashtab *, void *, void *);
     static fn_t fn;
     if (!fn) fn = (fn_t)s15_runtime_addr("hashtab_insert");
-    return fn ? fn(h, key, datum, gfp) : -ENOENT;
+    return fn ? fn(h, key, datum) : -ENOENT;
 }
 #define hashtab_insert k7x_hashtab_insert
 
