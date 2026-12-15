@@ -85,12 +85,12 @@ static inline void *k7x_hashtab_search(struct hashtab *h, const void *key)
 }
 #define hashtab_search k7x_hashtab_search
 
-static inline void k7x_selinux_status_update_policyload(struct selinux_state *s, u32 seqno)
+static inline void k7x_selinux_status_update_policyload(void *state, u32 seqno)
 {
-    typedef void (*fn_t)(struct selinux_state *, u32);
+    typedef void (*fn_t)(void *, u32);
     static fn_t fn;
     if (!fn) fn = (fn_t)s15_runtime_addr("selinux_status_update_policyload");
-    if (fn) fn(s, seqno);
+    if (fn) fn(state, seqno);
 }
 #define selinux_status_update_policyload k7x_selinux_status_update_policyload
 
