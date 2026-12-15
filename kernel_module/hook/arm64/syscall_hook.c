@@ -275,15 +275,6 @@ static int ksu_k7x_compat_nr(int nr64)
     }
 }
 
-static syscall_fn_t ksu_k7x_orig_for(int nr, bool compat)
-{
-#ifdef CONFIG_COMPAT
-    if (compat && nr >= 0 && nr < KSU_S15_NR_SYSCALLS)
-        return ksu_orig_compat_syscall_table[nr];
-#endif
-    return ksu_orig_syscall_table[nr];
-}
-
 /* Table entry ABI is sys_*(unsigned long x0..x5), NOT fn(pt_regs *).
  * The saved user registers live at the top of this task's kernel stack. */
 #define KSU_DEFINE_DIRECT_WRAPPER(_name, _nr)                                              \
@@ -292,16 +283,11 @@ static syscall_fn_t ksu_k7x_orig_for(int nr, bool compat)
                                            unsigned long a4, unsigned long a5)             \
     {                                                                                      \
         struct pt_regs *regs = task_pt_regs(current);                                      \
-        bool compat = is_compat_task();                                                    \
-        int orig_nr = compat ? ksu_k7x_compat_nr(_nr) : (_nr);                             \
         ksu_syscall_hook_fn fn = READ_ONCE(syscall_hooks[_nr]);                            \
         (void)a0; (void)a1; (void)a2; (void)a3; (void)a4; (void)a5;                        \
         if (!regs)                                                                         \
             return -EFAULT;                                                                \
-        if (orig_nr < 0)                                                                   \
-            orig_nr = (_nr);                                                               \
-        return fn ? fn(_nr, regs) :                                                        \
-                    ksu_syscall_orig_fn(ksu_k7x_orig_for(orig_nr, compat), regs);           \
+        return fn ? fn(_nr, regs) : ksu_syscall_orig_nr(_nr, regs);                        \
     }
 
 KSU_DEFINE_DIRECT_WRAPPER(setresuid, __NR_setresuid)
@@ -359,13 +345,15 @@ int ksu_register_syscall_hook(int nr, ksu_syscall_hook_fn fn)
     /* 32-bit Android processes use compat_sys_call_table and different NRs.
      * Install the same wrapper at the compat number; handlers receive the
      * 64-bit logical NR so sucompat does not need a second implementation. */
-    if (ksu_live_compat_syscall_table && ksu_k7x_compat_nr(nr) != nr) {
+    if (ksu_live_compat_syscall_table) {
         int cnr = ksu_k7x_compat_nr(nr);
-        if (patch_syscall_table_ex(ksu_live_compat_syscall_table, cnr,
-                                   wrapper, "compat"))
-            pr_warn("compat hook nr=%d failed (32-bit path unavailable)\n", cnr);
-        else
-            pr_info("registered compat syscall %d for logical nr=%d\n", cnr, nr);
+        if (cnr >= 0) {
+            if (patch_syscall_table_ex(ksu_live_compat_syscall_table, cnr,
+                                       wrapper, "compat"))
+                pr_warn("compat hook nr=%d failed (32-bit path unavailable)\n", cnr);
+            else
+                pr_info("registered compat syscall %d for logical nr=%d\n", cnr, nr);
+        }
     }
 #endif
     pr_info("registered direct syscall hook for nr=%d\n", nr);
@@ -380,12 +368,14 @@ void ksu_unregister_syscall_hook(int nr)
     if (ksu_direct_wrapper_for(nr)) {
         ksu_syscall_table_unhook(nr);
 #ifdef CONFIG_COMPAT
-        if (ksu_live_compat_syscall_table && ksu_k7x_compat_nr(nr) != nr) {
+        if (ksu_live_compat_syscall_table) {
             int cnr = ksu_k7x_compat_nr(nr);
-            syscall_fn_t orig = ksu_orig_compat_syscall_table[cnr];
-            if (patch_syscall_table_ex(ksu_live_compat_syscall_table, cnr,
-                                       orig, "compat-restore"))
-                pr_err("restore compat syscall %d failed\n", cnr);
+            if (cnr >= 0) {
+                syscall_fn_t orig = ksu_orig_compat_syscall_table[cnr];
+                if (patch_syscall_table_ex(ksu_live_compat_syscall_table, cnr,
+                                           orig, "compat-restore"))
+                    pr_err("restore compat syscall %d failed\n", cnr);
+            }
         }
 #endif
     }
