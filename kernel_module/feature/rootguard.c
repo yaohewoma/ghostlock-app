@@ -53,24 +53,19 @@ static int read_insn(unsigned long addr, u32 *out)
 
 int ksu_k7x_rootguard_init(void)
 {
-    unsigned long fn = s15_runtime_addr("oplus_root_check");
+    unsigned long fn;
     unsigned long branch, retaddr;
     u32 first = 0, orig = 0;
     int ret;
 
-    if (!fn) {
-        pr_info("k7x rootguard: symbol absent, nothing to patch\n");
-        return 0;
-    }
     if (!s15_kbase_valid()) {
-        pr_err("k7x rootguard: kbase invalid; cannot verify function size/offsets\n");
+        pr_err("k7x rootguard: kbase invalid; refusing blind patch\n");
         return -ENOENT;
     }
-    if (fn != ksu_s15_kbase + K7X_ROOTGUARD_OFF) {
-        pr_err("k7x rootguard: unexpected address 0x%lx (kbase 0x%lx), "
-               "refusing blind patch\n", fn, ksu_s15_kbase);
-        return -ENOTSUPP;
-    }
+    /* Use the exact F20 body address.  kallsyms may return either the body
+     * or its .cfi_jt alias for other lookups; the instruction signature is
+     * the real safety gate here. */
+    fn = ksu_s15_kbase + K7X_ROOTGUARD_OFF;
 
     branch = fn + (K7X_ROOTGUARD_BRANCH_OFF - K7X_ROOTGUARD_OFF);
     retaddr = fn + (K7X_ROOTGUARD_RET_OFF - K7X_ROOTGUARD_OFF);
