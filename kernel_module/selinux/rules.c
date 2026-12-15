@@ -555,6 +555,10 @@ out_free:
 #include "ss/services.h"
 #include "avc_ss.h"
 
+#ifndef ALL
+#define ALL NULL
+#endif
+
 static struct policydb *k7x_get_policydb(void)
 {
     struct selinux_ss *ss;
