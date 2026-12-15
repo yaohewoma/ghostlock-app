@@ -53,6 +53,11 @@ static u32 cached_init_sid __read_mostly = 0;
 static u32 cached_adbd_sid __read_mostly = 0;
 u32 ksu_file_sid __read_mostly = 0;
 
+int ksu_k7x_policy_mode; /* default 0 = safe */
+module_param_named(policy_mode, ksu_k7x_policy_mode, int, 0400);
+MODULE_PARM_DESC(policy_mode, "K7x: 0=kernel permissive (safe), 1=create ksu domain");
+const char *ksu_k7x_active_context = K7X_KERNEL_CONTEXT;
+
 static int transive_to_domain(const char *domain, struct cred *cred, bool clear_exec_sid)
 {
     u32 sid;
@@ -93,8 +98,8 @@ void setup_selinux(const char *domain, struct cred *cred)
 
 void setup_ksu_cred(void)
 {
-    if (transive_to_domain(KERNEL_SU_CONTEXT, ksu_cred, false)) {
-        pr_err("setup ksu cred failed.\n");
+    if (transive_to_domain(ksu_k7x_active_context, ksu_cred, false)) {
+        pr_err("setup ksu cred failed for %s\n", ksu_k7x_active_context);
     }
 }
 
@@ -148,7 +153,9 @@ void cache_sid(void)
 {
     int err;
 
-    err = security_secctx_to_secid(KERNEL_SU_CONTEXT, strlen(KERNEL_SU_CONTEXT), &cached_su_sid);
+    err = security_secctx_to_secid(ksu_k7x_active_context,
+                                   strlen(ksu_k7x_active_context),
+                                   &cached_su_sid);
     if (err) {
         pr_warn("Failed to cache kernel su domain SID: %d\n", err);
         cached_su_sid = 0;
@@ -256,8 +263,8 @@ void escape_to_root_for_adb_root(void)
         return;
     }
 
-    if (transive_to_domain(KERNEL_SU_CONTEXT, cred, true)) {
-        pr_err("transive domain failed.\n");
+    if (transive_to_domain(ksu_k7x_active_context, cred, true)) {
+        pr_err("transive domain failed for %s\n", ksu_k7x_active_context);
         abort_creds(cred);
         return;
     }

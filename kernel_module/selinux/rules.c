@@ -590,11 +590,29 @@ void apply_kernelsu_rules(void)
     struct policydb *db;
     unsigned int policyvers;
     unsigned long flags;
+    int ok;
 
-    if (!selinux_state.ss) {
+    if (!ksu_k7x_selinux_state() || !selinux_state.ss) {
         pr_err("k7x sepolicy: selinux_state.ss NULL\n");
         return;
     }
+
+    if (ksu_k7x_policy_mode == 0) {
+        /* Safe path: the stock policy already defines "kernel" and our root
+         * creds run in u:r:kernel:s0.  Mark only that domain permissive; no
+         * type creation, no flex_array/role/type_val_to_struct expansion. */
+        write_lock_irqsave(&selinux_state.ss->policy_rwlock, flags);
+        db = &selinux_state.ss->policydb;
+        ok = ksu_permissive(db, "kernel");
+        write_unlock_irqrestore(&selinux_state.ss->policy_rwlock, flags);
+        policyvers = db->policyvers;
+        k7x_reset_avc();
+        ksu_k7x_active_context = K7X_KERNEL_CONTEXT;
+        pr_info("k7x sepolicy: kernel permissive ok=%d policyvers=%u (safe mode)\n",
+                ok, policyvers);
+        return;
+    }
+
     write_lock_irqsave(&selinux_state.ss->policy_rwlock, flags);
     db = &selinux_state.ss->policydb;
 
@@ -625,6 +643,7 @@ void apply_kernelsu_rules(void)
     write_unlock_irqrestore(&selinux_state.ss->policy_rwlock, flags);
     policyvers = db->policyvers;
     k7x_reset_avc();
+    ksu_k7x_active_context = K7X_KSU_CONTEXT;
     pr_info("k7x sepolicy: ksu domain rules applied (policyvers=%u)\n",
             policyvers);
 }
