@@ -4,6 +4,7 @@
 
 #include <linux/kallsyms.h>
 #include <linux/mutex.h>
+#include <linux/compat.h>
 #include <asm/cacheflush.h>
 #include "infra/symbol_resolver.h"
 #include "infra/s15_addr.h"
@@ -20,7 +21,9 @@
 #include "klog.h" // IWYU pragma: keep
 
 syscall_fn_t *ksu_syscall_table = NULL;          /* shadow: original entries */
+syscall_fn_t *ksu_compat_syscall_table = NULL;   /* compat shadow */
 static syscall_fn_t *ksu_live_syscall_table;     /* actual kernel table */
+static syscall_fn_t *ksu_live_compat_syscall_table;
 int ksu_dispatcher_nr = -1;
 
 /* F20: live entries are CFI jump-table stubs.  Once a slot is overwritten,
@@ -28,6 +31,9 @@ int ksu_dispatcher_nr = -1;
  * recurse into our wrapper.  Keep a full shadow copy of the original table
  * and make ksu_syscall_table point at it after init. */
 static syscall_fn_t ksu_orig_syscall_table[KSU_S15_NR_SYSCALLS];
+#ifdef CONFIG_COMPAT
+static syscall_fn_t ksu_orig_compat_syscall_table[KSU_S15_NR_SYSCALLS];
+#endif
 
 /* Legacy 4.14 table ABI: long sys_foo(unsigned long a0..a5).  Cast through
  * a six-argument prototype; the caller's saved pt_regs provides exactly the
@@ -48,6 +54,27 @@ long __nocfi ksu_k7x_invoke_legacy_syscall(syscall_fn_t fn,
                   regs->regs[3], regs->regs[4], regs->regs[5]);
 }
 
+/* KSU handlers pass the logical 64-bit NR.  For a compat task select the
+ * corresponding 32-bit table entry; unsupported compat calls fall back to
+ * the native table only when the wrapper itself was not installed there. */
+long __nocfi ksu_k7x_invoke_syscall_nr(int nr, const struct pt_regs *regs)
+{
+    syscall_fn_t fn = NULL;
+
+    if (nr < 0 || nr >= KSU_S15_NR_SYSCALLS)
+        return -ENOSYS;
+#ifdef CONFIG_COMPAT
+    if (is_compat_task()) {
+        int cnr = ksu_k7x_compat_nr(nr);
+        if (cnr >= 0 && cnr < KSU_S15_NR_SYSCALLS)
+            fn = ksu_orig_compat_syscall_table[cnr];
+    }
+#endif
+    if (!fn)
+        fn = ksu_orig_syscall_table[nr];
+    return ksu_k7x_invoke_legacy_syscall(fn, regs);
+}
+
 /* Hook registration table — read with READ_ONCE from tracepoint/dispatcher
  * context, written with WRITE_ONCE from init/exit context. */
 static ksu_syscall_hook_fn syscall_hooks[__NR_syscalls];
@@ -63,30 +90,33 @@ static DEFINE_MUTEX(hooked_entries_lock);
 static struct syscall_hook_entry hooked_entries[16];
 static int hooked_count = 0;
 
-static int patch_syscall_table(int nr, syscall_fn_t fn)
+static int patch_syscall_table_ex(syscall_fn_t *table, int nr, syscall_fn_t fn,
+                                  const char *kind)
 {
-    if (ksu_live_syscall_table == NULL)
+    if (!table)
         return -ENOENT;
     if (nr < 0 || nr >= __NR_syscalls)
         return -EINVAL;
 
-    pr_info("patch syscall %d, 0x%lx -> 0x%lx\n", nr,
-            (unsigned long)READ_ONCE(ksu_live_syscall_table[nr]),
-            (unsigned long)fn);
+    pr_info("patch %s syscall %d, 0x%lx -> 0x%lx\n", kind, nr,
+            (unsigned long)READ_ONCE(table[nr]), (unsigned long)fn);
 
-    if (ksu_patch_text(&ksu_live_syscall_table[nr], &fn, sizeof(fn),
+    if (ksu_patch_text(&table[nr], &fn, sizeof(fn),
                        KSU_PATCH_TEXT_FLUSH_DCACHE | KSU_PATCH_TEXT_FLUSH_ICACHE)) {
-        pr_err("patch syscall %d failed\n", nr);
+        pr_err("patch %s syscall %d failed\n", kind, nr);
         return -EIO;
     }
-    if (READ_ONCE(ksu_live_syscall_table[nr]) != fn) {
-        pr_err("patch syscall %d verification failed: now 0x%lx expected 0x%lx\n",
-               nr, (unsigned long)READ_ONCE(ksu_live_syscall_table[nr]),
-               (unsigned long)fn);
+    if (READ_ONCE(table[nr]) != fn) {
+        pr_err("patch %s syscall %d verify failed: now 0x%lx expected 0x%lx\n",
+               kind, nr, (unsigned long)READ_ONCE(table[nr]), (unsigned long)fn);
         return -EIO;
     }
-
     return 0;
+}
+
+static int patch_syscall_table(int nr, syscall_fn_t fn)
+{
+    return patch_syscall_table_ex(ksu_live_syscall_table, nr, fn, "native");
 }
 
 // Direct syscall table patching: overwrite syscall_table[nr] with fn,
@@ -220,11 +250,42 @@ static long __nocfi ksu_syscall_dispatcher(const struct pt_regs *regs)
 // CONFIG_HAVE_SYSCALL_TRACEPOINTS=y but CONFIG_FTRACE_SYSCALLS is off, so
 // __tracepoint_sys_enter does not exist and the dispatcher-redirect route
 // cannot be used.  Direct wrappers preserve the same handler ABI.
+/* Compat numbers (asm/unistd32.h) differ from asm-generic for several calls. */
+#define K7X_COMPAT_NR_execve     11
+#define K7X_COMPAT_NR_execveat  387
+#define K7X_COMPAT_NR_faccessat 334
+#define K7X_COMPAT_NR_fstatat64 327
+
+static int ksu_k7x_compat_nr(int nr64)
+{
+    switch (nr64) {
+    /* execve/execveat need a full compat_uptr_t argv/envp conversion in the
+     * common sucompat code.  Until that is implemented, do not patch their
+     * compat entries: silently misreading 32-bit pointer arrays is worse. */
+    case __NR_newfstatat: return K7X_COMPAT_NR_fstatat64;
+    case __NR_faccessat: return K7X_COMPAT_NR_faccessat;
+    default: return -1;
+    }
+}
+
+static syscall_fn_t ksu_k7x_orig_for(int nr, bool compat)
+{
+#ifdef CONFIG_COMPAT
+    if (compat && nr >= 0 && nr < KSU_S15_NR_SYSCALLS)
+        return ksu_orig_compat_syscall_table[nr];
+#endif
+    return ksu_orig_syscall_table[nr];
+}
+
 #define KSU_DEFINE_DIRECT_WRAPPER(_name, _nr)                                              \
     static long __nocfi ksu_direct_##_name(const struct pt_regs *regs)                    \
     {                                                                                      \
+        bool compat = is_compat_task();                                                    \
+        int orig_nr = compat ? ksu_k7x_compat_nr(_nr) : (_nr);                             \
+        if (compat && orig_nr < 0) orig_nr = (_nr);                                        \
         ksu_syscall_hook_fn fn = READ_ONCE(syscall_hooks[_nr]);                            \
-        return fn ? fn(_nr, regs) : ksu_syscall_orig_fn(ksu_orig_syscall_table[_nr], regs); \
+        return fn ? fn(_nr, regs) :                                                        \
+                    ksu_syscall_orig_fn(ksu_k7x_orig_for(orig_nr, compat), regs);           \
     }
 
 KSU_DEFINE_DIRECT_WRAPPER(setresuid, __NR_setresuid)
@@ -278,6 +339,19 @@ int ksu_register_syscall_hook(int nr, ksu_syscall_hook_fn fn)
         pr_err("failed to install direct syscall hook for nr=%d\n", nr);
         return -EIO;
     }
+#ifdef CONFIG_COMPAT
+    /* 32-bit Android processes use compat_sys_call_table and different NRs.
+     * Install the same wrapper at the compat number; handlers receive the
+     * 64-bit logical NR so sucompat does not need a second implementation. */
+    if (ksu_live_compat_syscall_table && ksu_k7x_compat_nr(nr) != nr) {
+        int cnr = ksu_k7x_compat_nr(nr);
+        if (patch_syscall_table_ex(ksu_live_compat_syscall_table, cnr,
+                                   wrapper, "compat"))
+            pr_warn("compat hook nr=%d failed (32-bit path unavailable)\n", cnr);
+        else
+            pr_info("registered compat syscall %d for logical nr=%d\n", cnr, nr);
+    }
+#endif
     pr_info("registered direct syscall hook for nr=%d\n", nr);
     return 0;
 }
@@ -287,8 +361,18 @@ void ksu_unregister_syscall_hook(int nr)
 {
     if (nr < 0 || nr >= __NR_syscalls)
         return;
-    if (ksu_direct_wrapper_for(nr))
+    if (ksu_direct_wrapper_for(nr)) {
         ksu_syscall_table_unhook(nr);
+#ifdef CONFIG_COMPAT
+        if (ksu_live_compat_syscall_table && ksu_k7x_compat_nr(nr) != nr) {
+            int cnr = ksu_k7x_compat_nr(nr);
+            syscall_fn_t orig = ksu_orig_compat_syscall_table[cnr];
+            if (patch_syscall_table_ex(ksu_live_compat_syscall_table, cnr,
+                                       orig, "compat-restore"))
+                pr_err("restore compat syscall %d failed\n", cnr);
+        }
+#endif
+    }
     WRITE_ONCE(syscall_hooks[nr], NULL);
     pr_info("unregistered syscall hook for nr=%d\n", nr);
 }
@@ -343,6 +427,20 @@ void __init ksu_syscall_hook_init(void)
     for (i = 0; i < KSU_S15_NR_SYSCALLS; i++)
         ksu_orig_syscall_table[i] = READ_ONCE(ksu_live_syscall_table[i]);
     ksu_syscall_table = ksu_orig_syscall_table;
+#ifdef CONFIG_COMPAT
+    ksu_live_compat_syscall_table =
+        (syscall_fn_t *)s15_runtime_addr("compat_sys_call_table");
+    if (ksu_live_compat_syscall_table) {
+        for (i = 0; i < KSU_S15_NR_SYSCALLS; i++)
+            ksu_orig_compat_syscall_table[i] =
+                READ_ONCE(ksu_live_compat_syscall_table[i]);
+        ksu_compat_syscall_table = ksu_orig_compat_syscall_table;
+        pr_info("compat syscall table=0x%lx shadow ready\n",
+                (unsigned long)ksu_live_compat_syscall_table);
+    } else {
+        pr_warn("compat syscall table unresolved; 32-bit su hooks disabled\n");
+    }
+#endif
     pr_info("syscall shadow table ready (%d entries, io_setup=%ps)\n",
             KSU_S15_NR_SYSCALLS, (void *)ksu_orig_syscall_table[0]);
 }

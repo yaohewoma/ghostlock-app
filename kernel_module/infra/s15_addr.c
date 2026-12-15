@@ -44,7 +44,8 @@ static const struct k7x_data_sym k7x_data_table[] = {
     /* F20 el0_svc: adrp x27, 0xffffff8009cdf000; ldr x16,[x27,x26,lsl#3]
      * in oplus_root_check.  Entries point at *.cfi_jt stubs. */
     { "sys_call_table", 0x01C5F000 },
-    { "compat_sys_call_table", 0 },
+    /* el0_svc_compat: adrp x27, 0xffffff8009ce2000; 435 entries. */
+    { "compat_sys_call_table", 0x01C62000 },
     { "init_nsproxy", 0 },
     { "init_uts_ns", 0 },
     { "init_pid_ns", 0 },

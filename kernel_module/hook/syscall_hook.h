@@ -13,6 +13,9 @@ typedef long (*syscall_fn_t)(const struct pt_regs *);
 #endif
 
 extern syscall_fn_t *ksu_syscall_table;
+#ifdef __aarch64__
+extern syscall_fn_t *ksu_compat_syscall_table;
+#endif
 
 /* F20 4.14 arm64 sys_call_table entries are the legacy direct-argument
  * sys_* functions (x0..x5), NOT the pt_regs-only __arm64_sys_* wrappers used
@@ -21,8 +24,9 @@ extern syscall_fn_t *ksu_syscall_table;
 #if defined(__aarch64__) && LINUX_VERSION_CODE < KERNEL_VERSION(4, 19, 0)
 long __nocfi ksu_k7x_invoke_legacy_syscall(syscall_fn_t fn,
                                            const struct pt_regs *regs);
+long __nocfi ksu_k7x_invoke_syscall_nr(int nr, const struct pt_regs *regs);
 #define ksu_syscall_orig_nr(nr, regs) \
-    ksu_k7x_invoke_legacy_syscall(ksu_syscall_table[(nr)], (regs))
+    ksu_k7x_invoke_syscall_nr((nr), (regs))
 #define ksu_syscall_orig_fn(fn, regs) \
     ksu_k7x_invoke_legacy_syscall((fn), (regs))
 #else
