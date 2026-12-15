@@ -324,7 +324,15 @@ int get_pkg_from_apk_dir_path(char *pkg, const char *path)
     return 0;
 }
 
+bool ksu_k7x_trust_any_manager;
+module_param_named(trust_any_manager, ksu_k7x_trust_any_manager, bool, 0400);
+MODULE_PARM_DESC(trust_any_manager, "K7x: skip APK signature check (debug only)");
+
 bool is_manager_apk(char *path)
 {
+    if (READ_ONCE(ksu_k7x_trust_any_manager)) {
+        pr_warn("k7x: trust_any_manager=1, accepting %s without signature check\n", path);
+        return true;
+    }
     return check_v2_signature(path, EXPECTED_SIZE, EXPECTED_HASH);
 }

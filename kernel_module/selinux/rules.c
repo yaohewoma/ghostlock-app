@@ -572,7 +572,11 @@ static struct policydb *k7x_get_policydb(void)
 
 static void k7x_reset_avc(void)
 {
-    struct selinux_avc *avc = selinux_state.avc;
+    struct selinux_avc *avc;
+
+    if (!ksu_k7x_selinux_state())
+        return;
+    avc = selinux_state.avc;
 
     if (avc)
         avc_ss_reset(avc, 0);
@@ -584,6 +588,7 @@ static void k7x_reset_avc(void)
 void apply_kernelsu_rules(void)
 {
     struct policydb *db;
+    unsigned int policyvers;
     unsigned long flags;
 
     if (!selinux_state.ss) {
@@ -618,9 +623,10 @@ void apply_kernelsu_rules(void)
     ksu_allow(db, "domain", KERNEL_SU_DOMAIN, "binder", ALL);
 
     write_unlock_irqrestore(&selinux_state.ss->policy_rwlock, flags);
+    policyvers = db->policyvers;
     k7x_reset_avc();
     pr_info("k7x sepolicy: ksu domain rules applied (policyvers=%u)\n",
-            db->policyvers);
+            policyvers);
 }
 
 /* Manager's atomic sepolicy batch is not wired to the legacy UAPI yet.
