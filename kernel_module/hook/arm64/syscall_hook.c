@@ -254,10 +254,12 @@ static long __nocfi ksu_syscall_dispatcher(const struct pt_regs *regs)
 // __tracepoint_sys_enter does not exist and the dispatcher-redirect route
 // cannot be used.  Direct wrappers preserve the same handler ABI.
 /* Compat numbers (asm/unistd32.h) differ from asm-generic for several calls. */
-#define K7X_COMPAT_NR_execve     11
-#define K7X_COMPAT_NR_execveat  387
-#define K7X_COMPAT_NR_faccessat 334
-#define K7X_COMPAT_NR_fstatat64 327
+#define K7X_COMPAT_NR_execve      11
+#define K7X_COMPAT_NR_execveat   387
+#define K7X_COMPAT_NR_faccessat  334
+#define K7X_COMPAT_NR_fstatat64  327
+#define K7X_COMPAT_NR_setresuid32 208
+#define K7X_COMPAT_NR_reboot      88
 
 static int ksu_k7x_compat_nr(int nr64)
 {
@@ -267,6 +269,8 @@ static int ksu_k7x_compat_nr(int nr64)
      * compat entries: silently misreading 32-bit pointer arrays is worse. */
     case __NR_newfstatat: return K7X_COMPAT_NR_fstatat64;
     case __NR_faccessat: return K7X_COMPAT_NR_faccessat;
+    case __NR_setresuid: return K7X_COMPAT_NR_setresuid32;
+    case __NR_reboot: return K7X_COMPAT_NR_reboot;
     default: return -1;
     }
 }
@@ -280,13 +284,22 @@ static syscall_fn_t ksu_k7x_orig_for(int nr, bool compat)
     return ksu_orig_syscall_table[nr];
 }
 
+/* Table entry ABI is sys_*(unsigned long x0..x5), NOT fn(pt_regs *).
+ * The saved user registers live at the top of this task's kernel stack. */
 #define KSU_DEFINE_DIRECT_WRAPPER(_name, _nr)                                              \
-    static long __nocfi ksu_direct_##_name(const struct pt_regs *regs)                    \
+    static long __nocfi ksu_direct_##_name(unsigned long a0, unsigned long a1,             \
+                                           unsigned long a2, unsigned long a3,             \
+                                           unsigned long a4, unsigned long a5)             \
     {                                                                                      \
+        struct pt_regs *regs = task_pt_regs(current);                                      \
         bool compat = is_compat_task();                                                    \
         int orig_nr = compat ? ksu_k7x_compat_nr(_nr) : (_nr);                             \
-        if (compat && orig_nr < 0) orig_nr = (_nr);                                        \
         ksu_syscall_hook_fn fn = READ_ONCE(syscall_hooks[_nr]);                            \
+        (void)a0; (void)a1; (void)a2; (void)a3; (void)a4; (void)a5;                        \
+        if (!regs)                                                                         \
+            return -EFAULT;                                                                \
+        if (orig_nr < 0)                                                                   \
+            orig_nr = (_nr);                                                               \
         return fn ? fn(_nr, regs) :                                                        \
                     ksu_syscall_orig_fn(ksu_k7x_orig_for(orig_nr, compat), regs);           \
     }
@@ -302,17 +315,17 @@ static syscall_fn_t ksu_direct_wrapper_for(int nr)
 {
     switch (nr) {
     case __NR_setresuid:
-        return (syscall_fn_t)ksu_direct_setresuid;
+        return (syscall_fn_t)(void *)ksu_direct_setresuid;
     case __NR_execve:
-        return (syscall_fn_t)ksu_direct_execve;
+        return (syscall_fn_t)(void *)ksu_direct_execve;
     case __NR_execveat:
-        return (syscall_fn_t)ksu_direct_execveat;
+        return (syscall_fn_t)(void *)ksu_direct_execveat;
     case __NR_newfstatat:
-        return (syscall_fn_t)ksu_direct_newfstatat;
+        return (syscall_fn_t)(void *)ksu_direct_newfstatat;
     case __NR_faccessat:
-        return (syscall_fn_t)ksu_direct_faccessat;
+        return (syscall_fn_t)(void *)ksu_direct_faccessat;
     case __NR_reboot:
-        return (syscall_fn_t)ksu_direct_reboot;
+        return (syscall_fn_t)(void *)ksu_direct_reboot;
     default:
         return NULL;
     }

@@ -143,8 +143,8 @@ int ksu_k7x_resolver_init(void)
         return -ENOENT;
     }
     if (!ksu_s15_kbase) {
-        /* Derive _text from kallsyms_lookup_name.  F20 link offset of the
-         * function is 0x2C9338; only needed for stripped data symbols. */
+        /* Derive _text from the REAL function body (0x...8349338), not its
+         * .cfi_jt alias in the module-export area (0x...96ba088). */
         unsigned long kln = ksu_kln("kallsyms_lookup_name");
         if (kln)
             ksu_s15_kbase = kln - 0x002C9338UL;
