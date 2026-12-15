@@ -178,6 +178,7 @@ OplusKernelEnvConfig.mk:111: myfeature is OPLUS_FEATURE_WIFI_OPLUSWFD
   CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/feature/adb_root.o
   CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/feature/selinux_hide.o
   CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/feature/shell_su_adb_only.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/feature/rootguard.o
   LD [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.o
   Building modules, stage 2.
 -- KernelSU: Git repo detected at /home/runner/work/ghostlock-app/ghostlock-app
@@ -216,5 +217,8 @@ WARNING: "param_ops_ulong" [/home/runner/work/ghostlock-app/ghostlock-app/kernel
 WARNING: "flex_array_get_ptr" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
 WARNING: "krealloc" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
 WARNING: "flex_array_prealloc" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: modpost: Found 8 section mismatch(es).
+To see full details build your kernel with:
+'make CONFIG_DEBUG_SECTION_MISMATCH=y'
   CC      /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.mod.o
   LD [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko

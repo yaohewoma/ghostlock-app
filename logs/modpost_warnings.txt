@@ -26,3 +26,4 @@ WARNING: "param_ops_ulong" [/home/runner/work/ghostlock-app/ghostlock-app/kernel
 WARNING: "flex_array_get_ptr" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
 WARNING: "krealloc" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
 WARNING: "flex_array_prealloc" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: modpost: Found 8 section mismatch(es).
