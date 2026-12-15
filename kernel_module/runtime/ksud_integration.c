@@ -639,8 +639,14 @@ static void do_stop_input_hook(struct work_struct *work)
 
 static void stop_init_rc_hook()
 {
-    ksu_syscall_table_unhook(__NR_read);
-    ksu_syscall_table_unhook(__NR_fstat);
+    if (orig_sys_read) {
+        ksu_syscall_table_unhook(__NR_read);
+        orig_sys_read = NULL;
+    }
+    if (orig_sys_fstat) {
+        ksu_syscall_table_unhook(__NR_fstat);
+        orig_sys_fstat = NULL;
+    }
     pr_info("unregister init_rc syscall hook\n");
 }
 
@@ -666,6 +672,8 @@ void __init ksu_ksud_init()
 
     ksu_syscall_table_hook(__NR_read, ksu_sys_read, &orig_sys_read);
     ksu_syscall_table_hook(__NR_fstat, ksu_sys_fstat, &orig_sys_fstat);
+    pr_info("ksud init.rc hooks: read orig=%ps fstat orig=%ps\n",
+            orig_sys_read, orig_sys_fstat);
 
 #ifdef CONFIG_KPROBES
     ret = register_kprobe(&input_event_kp);
@@ -681,9 +689,8 @@ void __init ksu_ksud_init()
 
 void __exit ksu_ksud_exit()
 {
-    // TODO:
-    // this should be done before unregister vfs_read_kp
-    // stop_init_rc_hook();
+    /* Restore direct read/fstat entries before module text is freed. */
+    stop_init_rc_hook();
 #ifdef CONFIG_KPROBES
     unregister_kprobe(&input_event_kp);
 #endif

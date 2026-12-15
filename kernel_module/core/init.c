@@ -230,8 +230,8 @@ void __exit kernelsu_exit(void)
 
     ksu_supercalls_exit();
 
-    if (!ksu_late_loaded)
-        ksu_ksud_exit();
+    /* read/fstat init.rc hooks are installed in both load modes. */
+    ksu_ksud_exit();
 
     // Wait for any in-flight RCU readers (e.g. handler traversing allow_list)
     synchronize_rcu();
