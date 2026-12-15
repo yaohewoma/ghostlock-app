@@ -133,7 +133,7 @@ OplusKernelEnvConfig.mk:111: myfeature is OPLUS_FEATURE_STORAGE_TOOL
 OplusKernelEnvConfig.mk:111: myfeature is OPLUS_FEATURE_CAMERA_COMMON
 OplusKernelEnvConfig.mk:111: myfeature is OPLUS_FEATURE_WIFI_OPLUSWFD
 -- KernelSU: Git repo detected at /home/runner/work/ghostlock-app/ghostlock-app
--- KernelSU version: 30610
+-- KernelSU version (K7x pinned): 30603
 -- KSU_NEW_DCACHE_FLUSH: 0
 -- KernelSU Manager package name: me.weishu.kernelsu
 -- KernelSU Manager signature size: 0x033b
@@ -156,13 +156,65 @@ OplusKernelEnvConfig.mk:111: myfeature is OPLUS_FEATURE_WIFI_OPLUSWFD
   CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/hook/arm64/syscall_hook.o
   CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/infra/file_wrapper.o
   CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/infra/event_queue.o
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/hook/arm64/syscall_hook.c: In function ‘ksu_syscall_table_sane’:
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/hook/arm64/syscall_hook.c:308:18: error: ‘ksu_s15_kbase’ undeclared (first use in this function)
-  308 |     text_start = ksu_s15_kbase;
-      |                  ^~~~~~~~~~~~~
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/hook/arm64/syscall_hook.c:308:18: note: each undeclared identifier is reported only once for each function it appears in
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/hook/arm64/syscall_hook.c: At top level:
-cc1: note: unrecognized command-line option ‘-Wno-gcc-compat’ may have been intended to silence earlier diagnostics
-make[1]: *** [scripts/Makefile.build:356: /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/hook/arm64/syscall_hook.o] Error 1
-make[1]: *** Waiting for unfinished jobs....
-make: *** [Makefile:1748: _module_/home/runner/work/ghostlock-app/ghostlock-app/kernel_module] Error 2
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/infra/seccomp_cache.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/infra/su_mount_ns.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/infra/symbol_resolver.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/manager/apk_sign.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/manager/pkg_observer.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/manager/throne_tracker.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/policy/allowlist.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/policy/app_profile.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/policy/feature.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/runtime/boot_event.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/runtime/ksud_integration.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/selinux/selinux.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/selinux/rules.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/selinux/sepolicy.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/sulog/event.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/sulog/fd.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/supercall/dispatch.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/supercall/perm.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/supercall/supercall.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/feature/adb_root.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/feature/selinux_hide.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/feature/shell_su_adb_only.o
+  LD [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.o
+  Building modules, stage 2.
+-- KernelSU: Git repo detected at /home/runner/work/ghostlock-app/ghostlock-app
+-- KernelSU version (K7x pinned): 30603
+-- KSU_NEW_DCACHE_FLUSH: 0
+-- KernelSU Manager package name: me.weishu.kernelsu
+-- KernelSU Manager signature size: 0x033b
+-- KernelSU Manager signature hash: c371061b19d8c7d7d6133c6a9bafe198fa944e50c1b31c9d8daa8d7f1fc2d2d6
+-- KernelSU is PR Build: 0
+  MODPOST 1 modules
+WARNING: "up_read" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "strchrnul" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "crypto_alloc_shash" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "_raw_write_lock_irqsave" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "find_next_bit" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "param_ops_bool" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "strncpy_from_user" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "kstrdup" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "_raw_write_unlock_irqrestore" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "mutex_lock_interruptible" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "memstart_addr" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "__rcu_read_unlock" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "kallsyms_lookup_name" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "up_write" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "down_write" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "fput" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "flex_array_get" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "strrchr" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "crypto_destroy_tfm" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "flex_array_free" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "__put_task_struct" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "flex_array_alloc" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "flex_array_put" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "__rcu_read_lock" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "param_ops_ulong" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "flex_array_get_ptr" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "krealloc" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+WARNING: "flex_array_prealloc" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko] undefined!
+  CC      /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.mod.o
+  LD [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module/kernelsu.ko
