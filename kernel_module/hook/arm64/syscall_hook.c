@@ -26,6 +26,9 @@ static syscall_fn_t *ksu_live_syscall_table;     /* actual kernel table */
 static syscall_fn_t *ksu_live_compat_syscall_table;
 int ksu_dispatcher_nr = -1;
 
+/* Defined with the direct-wrapper helpers below; used by the orig-call path. */
+static int ksu_k7x_compat_nr(int nr64);
+
 /* F20: live entries are CFI jump-table stubs.  Once a slot is overwritten,
  * generic bridge/sucompat code calling ksu_syscall_table[nr](regs) would
  * recurse into our wrapper.  Keep a full shadow copy of the original table
