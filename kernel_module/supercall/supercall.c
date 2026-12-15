@@ -14,6 +14,7 @@
 
 #include "uapi/supercall.h"
 #include "supercall/internal.h"
+#include "hook/syscall_hook.h"
 #include "arch.h"
 #include "util.h"
 #include "klog.h" // IWYU pragma: keep
