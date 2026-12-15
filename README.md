@@ -1,76 +1,46 @@
-# GhostLock-App
+# K7x ksu_raw.ko 云端构建仓库
 
-[中文](README_ZH.md)
+OPPO K7x（PERM00 / MT6853 / Dimensity 720，4.14.186+）的 KernelSU LKM 构建工程。
 
-GhostLock uses CVE-2026-43499 to gain temporary root on supported Android kernels and load KernelSU.
+## 为什么在云端编
 
-## Use the app
+本机 Windows 无法编译内核模块：
+- GNU make（ezwinports）的 `$(CURDIR)` 带盘符冒号 `C:/...`，内核 Makefile:128 直接拒绝。
+- WSL 被安全策略拦截，无 MSYS make / `aarch64-linux-gnu-gcc`。
 
-1. Install a root manager APK from [KernelSU](https://github.com/tiann/KernelSU), [SukiSU Ultra](https://github.com/SukiSU-Ultra/SukiSU-Ultra), [BakaSU/ReSukiSU](https://github.com/Baka-SU/BakaSU), or [KowSU](https://github.com/KOWX712/KernelSU).
-2. Install the GhostLock APK and open it.
-3. Check that your kernel is supported, then tap **Run**.
+GitHub Actions `ubuntu-22.04` 无此限制。
 
-Support requires an exact `uname -r` match. Check the [supported devices](docs/kernel_profiles/SUPPORTED_DEVICES.md) for your kernel build.
+## 素材来源（全部逆向自 K7x 官方 F.20 OTA）
 
-If Shizuku is enabled, start it with ADB before running GhostLock. Tap GhostLock's status card to grant access.
+| 文件 | 来源 |
+|---|---|
+| `config/k7x_defconfig` | 官方 boot.img 内嵌 config（5762 行） |
+| `config/Module.symvers` | 官方 9 个 vendor ko 提取的 635 个真实 CRC |
+| `kernel_module/` | S15 kernel_module 复制 + K7x 符号表全量逆向 |
+| `kernel_module/infra/s15_addr.c` | 43 符号表：41 项有值（RELA/kallsyms/别名），2 项 4.14 不存在留 0 |
 
-Any root manager that ships `libksud.so` provides `ksud` for module loading. The built-in list (KernelSU, SukiSU Ultra, ReSukiSU, BakaSU, KowSU) is auto-detected, and other managers can be picked in **Settings → Root manager**. Without `ksud`, W1/W2 still grant uid 0 but no module is loaded.
+符号表关键项：
+- `init_task=0x201D0C0`、`init_cred=0x202A9E8`
+- `sys_call_table=0x10E2000`（RELA 435 连续 sys_* 指针）
+- `selinux_state=0xA0F2710`、`security_hook_heads=0xA52CB10`
+- `mod_verify_sig` patch 偏移另在 ghostlock 侧（`0x104C44`）
 
-## Add a kernel profile
+## 构建
 
-You can import a profile without rebuilding the app:
+推送到 `main` 或在 Actions 页手动触发 `build-k7x-ksu-raw`。
+脚本从 fork `yaohewoma/android_kernel_mtk6853` 的 `k7x-ksu-build` 分支拉 4.14 内核树，
+用真机 config + 真机 symvers 做 `modules_prepare` 后编 external module。
+产物 `ksu_raw.ko` 在 Artifacts（`k7x-ksu-raw`）。
 
-- **Parse OTA link** accepts a full OTA ZIP URL.
-- **Parse local image** accepts `boot.img` and an optional `xbl_config.img`.
-- **Import offsets.conf (v2)** accepts a HOCON profile. **Import offsets.json (v1)** converts an older JSON report in the app.
+## 校验
 
-Extractor output is an unverified candidate. The app checks missing or invalid fields before execution. Generating a profile does not prove device support. See the [porting guide](docs/kernel_profiles/README.md) for validation and built-in registration.
+编出后比对：
+- vermagic 应为 `4.14.186+ SMP preempt mod_unload modversions aarch64`
+- `modpost` 不应有 `no symbol version` 警告（CRC 来自真机 symvers）
+- `undefined_symbols.txt` 里的符号必须都在真机内核导出表里
 
-See the [MediaTek guide](docs/kernel_profiles/MEDIATEK.md) for image-based address recovery and the rooted-device fallback.
+## 注意
 
-## Command-line tools
-
-<details>
-<summary>Run the native binary with an exported profile</summary>
-
-Requires the Android NDK, `make`, Gradle, and ADB. An adb shell run skips the app's seccomp bypass stage.
-
-```sh
-make -C src ghostlock
-./gradlew exportKernelProfiles
-adb push build/native/ghostlock /data/local/tmp/ghostlock
-adb push "build/kernel-profiles/<release>.bin" /data/local/tmp/profile.bin
-adb shell chmod 755 /data/local/tmp/ghostlock
-adb shell /data/local/tmp/ghostlock --load-prebuilt-profile /data/local/tmp/profile.bin
-```
-
-</details>
-
-<details>
-<summary>Build and run the offset extractor</summary>
-
-Requires Rust. The extractor accepts a boot image, a full OTA ZIP, or an HTTP(S) URL.
-
-```sh
-(cd tools/extract_rs && cargo build --release)
-build/extract/release/ghostlock-extract boot.img --xbl-config xbl_config.img --format conf --out profile.conf
-build/extract/release/ghostlock-extract OTA.zip --format conf --out profile.conf
-```
-
-Import `profile.conf` in the app. Omit `--xbl-config` if you do not have that image. The extractor rejects a patched `remove_waiter()` with exit code `6`.
-
-</details>
-
-## Reference
-
-- [Profile schema](docs/kernel_profiles/PROFILE_SCHEMA.md) and [execution defaults](docs/kernel_profiles/defaults.md)
-- [Native core](src/core/README.md)
-- [Add a component](docs/development/adding-a-component.md), [engineering rules](docs/development/engineering-standards.md), and [writing rules](docs/development/documentation-standards.md)
-
-## Credits and license
-
-Licensed under [Apache License 2.0](LICENSE). Based on:
-
-- [NebuSec/CyberMeowfia](https://github.com/NebuSec/CyberMeowfia)
-- [JoinChang/ghostlock-oneplus](https://github.com/JoinChang/ghostlock-oneplus)
-- [x-spy/CVE-2026-43499-popsicle](https://github.com/x-spy/CVE-2026-43499-popsicle)
+- 这是**临时 root** 的一个组件，不刷分区、不写 boot/system。
+- 即便 ko 编出，最终能否用仍依赖真机验证：ghostlock 写原语能否写 .text（STRICT_KERNEL_RWX）。
+- `--sig` 在 K7x 上走 mod_verify_sig patch（不是 sig_enforce），逻辑待真机验证后加入 ghostlock。
