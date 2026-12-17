@@ -27,6 +27,7 @@ jobs:
           name: k7x-ksu-raw
           path: |
             out/ksu_raw.ko
+            out/kernelsu.ko
             out/undefined_symbols.txt
             out/build.log
             out/prepare.log
@@ -53,5 +54,5 @@ jobs:
             echo "no log changes"
           else
             git commit -m "ci: build logs [skip ci]"
-            git push origin HEAD:k7x-ksu-build
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
