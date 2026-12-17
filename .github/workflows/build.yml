@@ -3,7 +3,7 @@ name: build-k7x-ksu-raw
 on:
   workflow_dispatch:
   push:
-    branches: [main, k7x-ksu-build]
+    branches: [main, k7x-ksu-build, k7x-nova-build]
 
 permissions:
   contents: write
