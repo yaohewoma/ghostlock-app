@@ -16,6 +16,12 @@
 
 #include "../../infra/s15_addr.h"
 #include <linux/sched.h>
+#include <linux/version.h>
+
+/* 4.14 arm64 does not expose __pte_to_phys to modules; derive it from pte_pfn. */
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 19, 0)
+#define __pte_to_phys(pte) ((phys_addr_t)pte_pfn(pte) << PAGE_SHIFT)
+#endif
 
 /*
  * S15: init_mm is stripped from kallsyms and not exported.
@@ -24,7 +30,9 @@
  * value is 0x3a8 — if the tree disagrees, prefer the measured one (see build).
  */
 #ifndef KSU_S15_TASK_MM_OFFSET
-#define KSU_S15_TASK_MM_OFFSET 0x3a8
+/* F20 get_task_mm: ldr x20,[x21,#0x560] (task->mm); init_task+0x568 has a
+ * RELA to init_mm, i.e. active_mm. */
+#define KSU_S15_TASK_MM_OFFSET 0x568
 #endif
 
 struct mm_struct *ksu_s15_init_mm(void)
@@ -36,6 +44,9 @@ struct mm_struct *ksu_s15_init_mm(void)
     if (!init_task_p)
         return NULL;
     slot = (struct mm_struct **)((char *)init_task_p + KSU_S15_TASK_MM_OFFSET);
+    if (!*slot) {
+        slot = (struct mm_struct **)((char *)init_task_p + 0x560);
+    }
     return *slot;
 }
 

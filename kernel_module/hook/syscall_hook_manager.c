@@ -136,14 +136,25 @@ void __init ksu_syscall_hook_manager_init(void)
     syscall_unregfunc_rp = init_kretprobe("syscall_unregfunc", syscall_unregfunc_handler);
 #endif
 
-    // Register syscall hooks via dispatcher
-    ksu_register_syscall_hook(__NR_setresuid, ksu_hook_setresuid);
-    ksu_register_syscall_hook(__NR_execve, ksu_hook_execve);
-    ksu_register_syscall_hook(__NR_execveat, ksu_hook_execveat);
-    ksu_register_syscall_hook(__NR_newfstatat, ksu_hook_newfstatat);
-    ksu_register_syscall_hook(__NR_faccessat, ksu_hook_faccessat);
+    // Register syscall hooks via dispatcher.  On K7x these are direct table
+    // patches; a failed patch must be visible in insmod logs/verdict.
+    ret = ksu_register_syscall_hook(__NR_setresuid, ksu_hook_setresuid);
+    if (ret) pr_err("hook_manager: setresuid hook failed: %d\n", ret);
+    ret = ksu_register_syscall_hook(__NR_execve, ksu_hook_execve);
+    if (ret) pr_err("hook_manager: execve hook failed: %d\n", ret);
+    ret = ksu_register_syscall_hook(__NR_execveat, ksu_hook_execveat);
+    if (ret) pr_err("hook_manager: execveat hook failed: %d\n", ret);
+    ret = ksu_register_syscall_hook(__NR_newfstatat, ksu_hook_newfstatat);
+    if (ret) pr_err("hook_manager: newfstatat hook failed: %d\n", ret);
+    ret = ksu_register_syscall_hook(__NR_faccessat, ksu_hook_faccessat);
+    if (ret) pr_err("hook_manager: faccessat hook failed: %d\n", ret);
+    ret = ksu_register_syscall_hook(__NR_reboot, ksu_hook_reboot);
+    if (ret) pr_err("hook_manager: reboot hook failed: %d\n", ret);
 
 #ifdef CONFIG_HAVE_SYSCALL_TRACEPOINTS
+/* K7x: CONFIG_FTRACE_SYSCALLS is not set, so __tracepoint_sys_enter is absent.
+ * Use the direct sys_call_table wrappers implemented in hook/arm64. */
+#if defined(CONFIG_FTRACE_SYSCALLS)
 /* S15: __tracepoint_sys_enter is unexported — fetch its address from the
  * hardcoded table; the register/unregister calls go through glue stubs. */
     ret = tracepoint_probe_register_prio(
@@ -157,6 +168,11 @@ void __init ksu_syscall_hook_manager_init(void)
     } else {
         pr_info("hook_manager: sys_enter tracepoint registered\n");
     }
+#else
+    pr_info("hook_manager: FTRACE_SYSCALLS off, direct syscall table hooks\n");
+    /* K7x has no tasklist_lock offset yet; do not iterate all processes at
+     * init.  Direct hooks do not need TIF_SYSCALL_TRACEPOINT marking. */
+#endif
 #endif
 
     ksu_setuid_hook_init();
@@ -167,6 +183,7 @@ void __exit ksu_syscall_hook_manager_exit(void)
 {
     pr_info("hook_manager: ksu_hook_manager_exit called\n");
 #ifdef CONFIG_HAVE_SYSCALL_TRACEPOINTS
+#if defined(CONFIG_FTRACE_SYSCALLS)
     tracepoint_probe_unregister((struct tracepoint *)s15_runtime_addr("__tracepoint_sys_enter"),
                                 ksu_sys_enter_handler, NULL);
     /* S15: tracepoint_synchronize_unregister() inline reads tracepoint_srcu
@@ -174,6 +191,9 @@ void __exit ksu_syscall_hook_manager_exit(void)
     synchronize_srcu((struct srcu_struct *)s15_runtime_addr("tracepoint_srcu"));
     synchronize_sched();
     pr_info("hook_manager: sys_enter tracepoint unregistered\n");
+#else
+    pr_info("hook_manager: direct hooks, no sys_enter tracepoint to remove\n");
+#endif
 #endif
 
 #ifdef CONFIG_KRETPROBES
@@ -186,6 +206,7 @@ void __exit ksu_syscall_hook_manager_exit(void)
     ksu_unregister_syscall_hook(__NR_execveat);
     ksu_unregister_syscall_hook(__NR_newfstatat);
     ksu_unregister_syscall_hook(__NR_faccessat);
+    ksu_unregister_syscall_hook(__NR_reboot);
 
     ksu_syscall_hook_exit();
 

@@ -565,25 +565,38 @@ void ksu_execveat_hook_ksud(const struct pt_regs *regs)
 }
 
 static long (*orig_sys_read)(const struct pt_regs *regs);
-static long ksu_sys_read(const struct pt_regs *regs)
+static long ksu_sys_read(unsigned long fd, unsigned long buf, unsigned long count,
+                         unsigned long a3, unsigned long a4, unsigned long a5)
 {
-    unsigned int fd = PT_REGS_SYSCALL_PARM1(regs);
-    char __user **buf_ptr = (char __user **)&PT_REGS_PARM2(regs);
-    size_t *count_ptr = (size_t *)&PT_REGS_PARM3(regs);
+    struct pt_regs *regs = task_pt_regs(current);
+    char __user **buf_ptr;
+    size_t *count_ptr;
 
-    ksu_handle_sys_read(fd, buf_ptr, count_ptr);
-    return orig_sys_read(regs);
+    (void)a3; (void)a4; (void)a5;
+    if (!regs)
+        return -EFAULT;
+    buf_ptr = (char __user **)&PT_REGS_PARM2(regs);
+    count_ptr = (size_t *)&PT_REGS_PARM3(regs);
+
+    ksu_handle_sys_read((unsigned int)fd, buf_ptr, count_ptr);
+    return ksu_syscall_orig_fn(orig_sys_read, regs);
 }
 
 static long (*orig_sys_fstat)(const struct pt_regs *regs);
-static long ksu_sys_fstat(const struct pt_regs *regs)
+static long ksu_sys_fstat(unsigned long fd, unsigned long statbuf_addr,
+                          unsigned long a2, unsigned long a3,
+                          unsigned long a4, unsigned long a5)
 {
-    unsigned int fd = PT_REGS_SYSCALL_PARM1(regs);
-    void __user *statbuf = (void __user *)PT_REGS_PARM2(regs);
+    struct pt_regs *regs = task_pt_regs(current);
+    void __user *statbuf = (void __user *)statbuf_addr;
     bool is_rc = false;
     long ret;
 
-    struct file *file = fget(fd);
+    (void)a2; (void)a3; (void)a4; (void)a5;
+    if (!regs)
+        return -EFAULT;
+
+    struct file *file = fget((unsigned int)fd);
     if (file) {
         if (is_init_rc(file)) {
             pr_info("stat init.rc");
@@ -593,7 +606,7 @@ static long ksu_sys_fstat(const struct pt_regs *regs)
         fput(file);
     }
 
-    ret = orig_sys_fstat(regs);
+    ret = ksu_syscall_orig_fn(orig_sys_fstat, regs);
 
     if (is_rc) {
         void __user *st_size_ptr = statbuf + offsetof(struct stat, st_size);
@@ -639,8 +652,14 @@ static void do_stop_input_hook(struct work_struct *work)
 
 static void stop_init_rc_hook()
 {
-    ksu_syscall_table_unhook(__NR_read);
-    ksu_syscall_table_unhook(__NR_fstat);
+    if (orig_sys_read) {
+        ksu_syscall_table_unhook(__NR_read);
+        orig_sys_read = NULL;
+    }
+    if (orig_sys_fstat) {
+        ksu_syscall_table_unhook(__NR_fstat);
+        orig_sys_fstat = NULL;
+    }
     pr_info("unregister init_rc syscall hook\n");
 }
 
@@ -664,8 +683,10 @@ void __init ksu_ksud_init()
 {
     int ret;
 
-    ksu_syscall_table_hook(__NR_read, ksu_sys_read, &orig_sys_read);
-    ksu_syscall_table_hook(__NR_fstat, ksu_sys_fstat, &orig_sys_fstat);
+    ksu_syscall_table_hook(__NR_read, (syscall_fn_t)(void *)ksu_sys_read, &orig_sys_read);
+    ksu_syscall_table_hook(__NR_fstat, (syscall_fn_t)(void *)ksu_sys_fstat, &orig_sys_fstat);
+    pr_info("ksud init.rc hooks: read orig=%ps fstat orig=%ps\n",
+            orig_sys_read, orig_sys_fstat);
 
 #ifdef CONFIG_KPROBES
     ret = register_kprobe(&input_event_kp);
@@ -681,9 +702,8 @@ void __init ksu_ksud_init()
 
 void __exit ksu_ksud_exit()
 {
-    // TODO:
-    // this should be done before unregister vfs_read_kp
-    // stop_init_rc_hook();
+    /* Restore direct read/fstat entries before module text is freed. */
+    stop_init_rc_hook();
 #ifdef CONFIG_KPROBES
     unregister_kprobe(&input_event_kp);
 #endif

@@ -13,6 +13,26 @@ typedef long (*syscall_fn_t)(const struct pt_regs *);
 #endif
 
 extern syscall_fn_t *ksu_syscall_table;
+#ifdef __aarch64__
+extern syscall_fn_t *ksu_compat_syscall_table;
+#endif
+
+/* F20 4.14 arm64 sys_call_table entries are the legacy direct-argument
+ * sys_* functions (x0..x5), NOT the pt_regs-only __arm64_sys_* wrappers used
+ * by 4.19+.  All KSU protocol code keeps using struct pt_regs, so route every
+ * original-call through this accessor. */
+#if defined(__aarch64__) && LINUX_VERSION_CODE < KERNEL_VERSION(4, 19, 0)
+long __nocfi ksu_k7x_invoke_legacy_syscall(syscall_fn_t fn,
+                                           const struct pt_regs *regs);
+long __nocfi ksu_k7x_invoke_syscall_nr(int nr, const struct pt_regs *regs);
+#define ksu_syscall_orig_nr(nr, regs) \
+    ksu_k7x_invoke_syscall_nr((nr), (regs))
+#define ksu_syscall_orig_fn(fn, regs) \
+    ksu_k7x_invoke_legacy_syscall((fn), (regs))
+#else
+#define ksu_syscall_orig_nr(nr, regs) (ksu_syscall_table[(nr)](regs))
+#define ksu_syscall_orig_fn(fn, regs) ((fn)(regs))
+#endif
 
 // Dispatcher slot number in syscall table
 extern int ksu_dispatcher_nr;
@@ -53,5 +73,11 @@ void ksu_syscall_table_unhook(int nr);
 
 void ksu_syscall_hook_init(void);
 void ksu_syscall_hook_exit(void);
+
+#ifdef __aarch64__
+bool ksu_syscall_hook_ready(void);
+#else
+static inline bool ksu_syscall_hook_ready(void) { return true; }
+#endif
 
 #endif

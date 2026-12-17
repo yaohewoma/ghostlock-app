@@ -14,6 +14,7 @@
 
 #include "uapi/supercall.h"
 #include "supercall/internal.h"
+#include "hook/syscall_hook.h"
 #include "arch.h"
 #include "util.h"
 #include "klog.h" // IWYU pragma: keep
@@ -114,30 +115,63 @@ static void ksu_install_fd_tw_func(struct callback_head *cb)
     kfree(tw);
 }
 
+/* Called from reboot kprobe (atomic context) and direct syscall wrapper
+ * (process context).  Process context installs the fd and copies the result
+ * immediately; atomic context defers via task_work. */
+static void ksu_install_fd_for_current(int __user *outp)
+{
+    struct ksu_install_fd_tw *tw;
+
+    if (!in_atomic()) {
+        int fd = ksu_install_fd();
+
+        if (fd < 0)
+            return;
+        if (copy_to_user(outp, &fd, sizeof(fd))) {
+            pr_err("install ksu fd reply err (direct)\n");
+            ksu_close_fd(fd);
+        }
+        return;
+    }
+
+    tw = kzalloc(sizeof(*tw), GFP_ATOMIC);
+    if (!tw)
+        return;
+    tw->outp = outp;
+    tw->cb.func = ksu_install_fd_tw_func;
+    if (task_work_add(current, &tw->cb, TWA_RESUME)) {
+        kfree(tw);
+        pr_warn("install fd add task_work failed\n");
+    }
+}
+
 static int reboot_handler_pre(struct kprobe *p, struct pt_regs *regs)
 {
     struct pt_regs *real_regs = PT_REAL_REGS(regs);
     int magic1 = (int)PT_REGS_SYSCALL_PARM1(real_regs);
     int magic2 = (int)PT_REGS_PARM2(real_regs);
+    unsigned long arg4;
+
+    if (magic1 != KSU_INSTALL_MAGIC1 || magic2 != KSU_INSTALL_MAGIC2)
+        return 0;
+
+    arg4 = (unsigned long)PT_REGS_SYSCALL_PARM4(real_regs);
+    ksu_install_fd_for_current((int __user *)arg4);
+    return 0;
+}
+
+/* Direct sys_call_table wrapper path (K7x has no KPROBES).  Must not call the
+ * original reboot when the install magic matches. */
+long __nocfi ksu_hook_reboot(int orig_nr, const struct pt_regs *regs)
+{
+    int magic1 = (int)PT_REGS_SYSCALL_PARM1(regs);
+    int magic2 = (int)PT_REGS_PARM2(regs);
 
     if (magic1 == KSU_INSTALL_MAGIC1 && magic2 == KSU_INSTALL_MAGIC2) {
-        struct ksu_install_fd_tw *tw;
-        unsigned long arg4 = (unsigned long)PT_REGS_SYSCALL_PARM4(real_regs);
-
-        tw = kzalloc(sizeof(*tw), GFP_ATOMIC);
-        if (!tw)
-            return 0;
-
-        tw->outp = (int __user *)arg4;
-        tw->cb.func = ksu_install_fd_tw_func;
-
-        if (task_work_add(current, &tw->cb, TWA_RESUME)) {
-            kfree(tw);
-            pr_warn("install fd add task_work failed\n");
-        }
+        ksu_install_fd_for_current((int __user *)PT_REGS_SYSCALL_PARM4(regs));
+        return 0;
     }
-
-    return 0;
+    return ksu_syscall_orig_nr(orig_nr, regs);
 }
 
 #ifdef CONFIG_KPROBES

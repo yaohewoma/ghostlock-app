@@ -550,17 +550,109 @@ out_free:
     return ret;
 }
 
-#else /* S15 4.19: permissive fallback */
+#else /* K7x 4.14: selinux_state.ss->policydb, in-place mutation */
+
+#include "ss/services.h"
+#include "avc_ss.h"
+#include "k7x_resolve.h"
+
+#ifndef ALL
+#define ALL NULL
+#endif
+
+static struct policydb *k7x_get_policydb(void)
+{
+    struct selinux_ss *ss;
+
+    if (!ksu_k7x_selinux_state())
+        return NULL;
+    ss = rcu_dereference_check(ksu_k7x_selinux_state()->ss, 0);
+    return ss ? &ss->policydb : NULL;
+}
+
+static void k7x_reset_avc(void)
+{
+    struct selinux_avc *avc;
+
+    if (!ksu_k7x_selinux_state())
+        return;
+    avc = selinux_state.avc;
+
+    if (avc)
+        avc_ss_reset(avc, 0);
+    selnl_notify_policyload(0);
+    selinux_status_update_policyload(&selinux_state, 0);
+    selinux_xfrm_notify_policyload();
+}
 
 void apply_kernelsu_rules(void)
 {
-    pr_info("s15: policydb injection unavailable on 4.19 — switching SELinux to permissive\n");
-    setenforce(false);
+    struct policydb *db;
+    unsigned int policyvers;
+    unsigned long flags;
+    int ok;
+
+    if (!ksu_k7x_selinux_state() || !selinux_state.ss) {
+        pr_err("k7x sepolicy: selinux_state.ss NULL\n");
+        return;
+    }
+
+    if (ksu_k7x_policy_mode == 0) {
+        /* Safe path: the stock policy already defines "kernel" and our root
+         * creds run in u:r:kernel:s0.  Mark only that domain permissive; no
+         * type creation, no flex_array/role/type_val_to_struct expansion. */
+        write_lock_irqsave(&selinux_state.ss->policy_rwlock, flags);
+        db = &selinux_state.ss->policydb;
+        ok = ksu_permissive(db, "kernel");
+        write_unlock_irqrestore(&selinux_state.ss->policy_rwlock, flags);
+        policyvers = db->policyvers;
+        k7x_reset_avc();
+        ksu_k7x_active_context = K7X_KERNEL_CONTEXT;
+        pr_info("k7x sepolicy: kernel permissive ok=%d policyvers=%u (safe mode)\n",
+                ok, policyvers);
+        return;
+    }
+
+    write_lock_irqsave(&selinux_state.ss->policy_rwlock, flags);
+    db = &selinux_state.ss->policydb;
+
+    /* The stock Android policy has no "ksu" type; create it as a domain and
+     * make it permissive, then allow everything from it. */
+    ksu_type(db, KERNEL_SU_DOMAIN, "domain");
+    ksu_permissive(db, KERNEL_SU_DOMAIN);
+    ksu_typeattribute(db, KERNEL_SU_DOMAIN, "mlstrustedsubject");
+    ksu_typeattribute(db, KERNEL_SU_DOMAIN, "netdomain");
+    ksu_typeattribute(db, KERNEL_SU_DOMAIN, "bluetoothdomain");
+
+    ksu_type(db, KERNEL_SU_FILE, "file_type");
+    ksu_typeattribute(db, KERNEL_SU_FILE, "mlstrustedobject");
+    ksu_allow(db, "domain", KERNEL_SU_FILE, ALL, ALL);
+
+    ksu_allow(db, KERNEL_SU_DOMAIN, ALL, ALL, ALL);
+    if (db->policyvers >= POLICYDB_VERSION_XPERMS_IOCTL) {
+        ksu_allowxperm(db, KERNEL_SU_DOMAIN, ALL, "blk_file", ALL);
+        ksu_allowxperm(db, KERNEL_SU_DOMAIN, ALL, "fifo_file", ALL);
+        ksu_allowxperm(db, KERNEL_SU_DOMAIN, ALL, "chr_file", ALL);
+        ksu_allowxperm(db, KERNEL_SU_DOMAIN, ALL, "file", ALL);
+    }
+    ksu_allow(db, "init", KERNEL_SU_DOMAIN, ALL, ALL);
+    ksu_allow(db, "domain", KERNEL_SU_DOMAIN, "process", "sigchld");
+    ksu_allow(db, "domain", KERNEL_SU_DOMAIN, "fd", "use");
+    ksu_allow(db, "domain", KERNEL_SU_DOMAIN, "binder", ALL);
+
+    write_unlock_irqrestore(&selinux_state.ss->policy_rwlock, flags);
+    policyvers = db->policyvers;
+    k7x_reset_avc();
+    ksu_k7x_active_context = K7X_KSU_CONTEXT;
+    pr_info("k7x sepolicy: ksu domain rules applied (policyvers=%u)\n",
+            policyvers);
 }
 
+/* Manager's atomic sepolicy batch is not wired to the legacy UAPI yet.
+ * Return -EOPNOTSUPP explicitly instead of silently succeeding. */
 int handle_sepolicy(void __user *user_data, u64 data_len)
 {
-    return -ENOSYS;
+    return -EOPNOTSUPP;
 }
 
 #endif /* LINUX_VERSION_CODE >= 5.10 */

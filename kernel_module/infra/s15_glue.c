@@ -151,6 +151,10 @@ struct lsm_blob_sizes selinux_blob_sizes;
 
 /* vivo inlined __rcu_read_lock: nesting++ + barrier. task_struct offset
  * 0x4d0 confirmed by disassembly of inlined callers in the device image. */
+/* F20: __rcu_read_lock is retained as a real function and resolved through
+ * kallsyms, so no local definition is needed.  The old S15 version hardcoded
+ * task->rcu_read_lock_nesting at 0x4d0; F20 is 0x4b0. */
+#if 0
 void __rcu_read_lock(void)
 {
     void *t;
@@ -160,4 +164,5 @@ void __rcu_read_lock(void)
     *nesting = *nesting + 1;
     barrier();
 }
+#endif
 

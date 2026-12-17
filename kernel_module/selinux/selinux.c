@@ -17,6 +17,10 @@ static inline struct selinux_state *ksu_s15_selinux_state(void)
         p = (struct selinux_state *)s15_runtime_addr("selinux_state");
     return p;
 }
+struct selinux_state *ksu_k7x_selinux_state(void)
+{
+    return ksu_s15_selinux_state();
+}
 #define selinux_state (*ksu_s15_selinux_state())
 
 /* S15: objsec.h's selinux_cred() reads the unexported selinux_blob_sizes.
@@ -48,6 +52,11 @@ static u32 cached_zygote_sid __read_mostly = 0;
 static u32 cached_init_sid __read_mostly = 0;
 static u32 cached_adbd_sid __read_mostly = 0;
 u32 ksu_file_sid __read_mostly = 0;
+
+int ksu_k7x_policy_mode; /* default 0 = safe */
+module_param_named(policy_mode, ksu_k7x_policy_mode, int, 0400);
+MODULE_PARM_DESC(policy_mode, "K7x: 0=kernel permissive (safe), 1=create ksu domain");
+const char *ksu_k7x_active_context = K7X_KERNEL_CONTEXT;
 
 static int transive_to_domain(const char *domain, struct cred *cred, bool clear_exec_sid)
 {
@@ -89,8 +98,8 @@ void setup_selinux(const char *domain, struct cred *cred)
 
 void setup_ksu_cred(void)
 {
-    if (transive_to_domain(KERNEL_SU_CONTEXT, ksu_cred, false)) {
-        pr_err("setup ksu cred failed.\n");
+    if (transive_to_domain(ksu_k7x_active_context, ksu_cred, false)) {
+        pr_err("setup ksu cred failed for %s\n", ksu_k7x_active_context);
     }
 }
 
@@ -144,7 +153,9 @@ void cache_sid(void)
 {
     int err;
 
-    err = security_secctx_to_secid(KERNEL_SU_CONTEXT, strlen(KERNEL_SU_CONTEXT), &cached_su_sid);
+    err = security_secctx_to_secid(ksu_k7x_active_context,
+                                   strlen(ksu_k7x_active_context),
+                                   &cached_su_sid);
     if (err) {
         pr_warn("Failed to cache kernel su domain SID: %d\n", err);
         cached_su_sid = 0;
@@ -214,7 +225,10 @@ static bool is_sid_match(const struct cred *cred, u32 cached_sid, const char *fa
     if (__security_secid_to_secctx(tsec->sid, &ctx)) {
         return false;
     }
-    result = strncmp(fallback_context, ctx.context, ctx.len) == 0;
+    /* ctx.len excludes the terminating NUL; comparing it to strlen(fallback)
+     * would read one byte past the context string. */
+    result = strlen(fallback_context) == ctx.len &&
+             strncmp(fallback_context, ctx.context, ctx.len) == 0;
     __security_release_secctx(&ctx);
     return result;
 }
@@ -252,8 +266,8 @@ void escape_to_root_for_adb_root(void)
         return;
     }
 
-    if (transive_to_domain(KERNEL_SU_CONTEXT, cred, true)) {
-        pr_err("transive domain failed.\n");
+    if (transive_to_domain(ksu_k7x_active_context, cred, true)) {
+        pr_err("transive domain failed for %s\n", ksu_k7x_active_context);
         abort_creds(cred);
         return;
     }

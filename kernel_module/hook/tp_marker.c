@@ -58,10 +58,26 @@ void ksu_clear_task_tracepoint_flag_if_needed(struct task_struct *t)
     spin_unlock_irqrestore(&tracepoint_reg_lock, flags);
 }
 
+static int k7x_process_walk_ready(void)
+{
+    static int state; /* 0 unknown, 1 ready, -1 unavailable */
+    if (!state) {
+        unsigned long lock = s15_runtime_addr("tasklist_lock");
+        unsigned long task = s15_runtime_addr("init_task");
+        state = (lock && task) ? 1 : -1;
+        if (state < 0)
+            pr_warn("tp_marker: tasklist_lock/init_task unavailable, "
+                    "skip process-wide marking\n");
+    }
+    return state > 0;
+}
+
 // Process marking management
 static void handle_process_mark(bool mark)
 {
     struct task_struct *p, *t;
+    if (!k7x_process_walk_ready())
+        return;
     read_lock(&tasklist_lock);
     for_each_process_thread (p, t) {
         if (mark)
@@ -87,6 +103,8 @@ void ksu_unmark_all_process(void)
 void ksu_mark_running_process_locked(void)
 {
     struct task_struct *p, *t;
+    if (!k7x_process_walk_ready())
+        return;
     read_lock(&tasklist_lock);
     for_each_process_thread (p, t) {
         if (t->pid != 1 && !t->mm) {

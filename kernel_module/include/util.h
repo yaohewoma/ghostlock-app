@@ -13,12 +13,12 @@
 #include "arch.h"
 
 #if defined(__aarch64__)
-/* S15: __arm64_sys_* wrappers are NOT exported by the vivo kernel.
- * KSU_SYS_PREFIX(name) resolves to a function pointer fetched from the
- * sys_call_table via the hardcoded table offset (see infra/s15_addr.h). */
+/* F20 4.14: table entries are legacy direct-argument sys_* functions.  The
+ * ksyscall() helper below builds a pt_regs, so call through the same adapter
+ * as the direct hooks instead of passing &regs as argument 0. */
 #include "../infra/s15_addr.h"
-#define KSU_SYS_PREFIX(name)                                                                           \
-    ((long (*)(const struct pt_regs *))ksu_s15_syscall_fn(KSU_S15_SYS_NR_##name))
+#include "../hook/syscall_hook.h"
+#define KSU_SYS_PREFIX(name) ksu_s15_syscall_fn(KSU_S15_SYS_NR_##name)
 #elif defined(__x86_64__)
 #define KSU_SYS_PREFIX(name) __x64_sys_##name
 #elif defined(__riscv)
@@ -43,7 +43,7 @@ static_assert(1 == 0, "Unsupported architecture!");
         PT_REGS_SYSCALL_PARM4(&__ksu_regs) = (unsigned long)(d);                                                       \
         PT_REGS_PARM5(&__ksu_regs) = (unsigned long)(e);                                                               \
         PT_REGS_PARM6(&__ksu_regs) = (unsigned long)(f);                                                               \
-        (long)KSU_SYS_PREFIX(name)(&__ksu_regs);                                                                       \
+        (long)ksu_syscall_orig_fn((syscall_fn_t)KSU_SYS_PREFIX(name), &__ksu_regs);                                      \
     })
 
 // https://elixir.bootlin.com/musl/v1.2.6/source/src/internal/syscall.h#L45
