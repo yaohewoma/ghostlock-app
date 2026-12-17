@@ -83,10 +83,20 @@ echo "== [6/6] build kernel_module"
 make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- M="$MOD" modules -j"$(nproc)" \
     > "$OUT/build.log" 2>&1 || { tail -80 "$OUT/build.log"; exit 1; }
 
-KO="$MOD/ksu_raw.ko"
-test -f "$KO" || { echo "FATAL: $KO not produced"; tail -60 "$OUT/build.log"; exit 1; }
+# Module target name changed from ksu_raw.o to kernelsu.o in the newer
+# SukiSU-based tree (ksud detects the module via /proc/modules name
+# "kernelsu"). Accept either so the artifact is always emitted as ksu_raw.ko
+# for the existing exploit-side loader.
+KO="$MOD/kernelsu.ko"
+if [ ! -f "$KO" ]; then
+    KO="$MOD/ksu_raw.ko"
+fi
+test -f "$KO" || { echo "FATAL: neither kernelsu.ko nor ksu_raw.ko produced"; tail -60 "$OUT/build.log"; exit 1; }
+echo "built module: $KO"
 aarch64-linux-gnu-strip -d "$KO" 2>/dev/null || true
 cp "$KO" "$OUT/ksu_raw.ko"
+# Also emit the canonical name so reloaders that look for kernelsu.ko work.
+cp "$KO" "$OUT/kernelsu.ko"
 
 echo "== diagnostics"
 aarch64-linux-gnu-nm -u "$KO" > "$OUT/undefined_symbols.txt" 2>&1 || true
