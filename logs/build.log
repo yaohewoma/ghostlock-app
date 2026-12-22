@@ -147,23 +147,31 @@ OplusKernelEnvConfig.mk:111: myfeature is OPLUS_FEATURE_WIFI_OPLUSWFD
   CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/feature/kernel_umount.o
   CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/feature/module_blacklist.o
   CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/feature/mount_hide.o
-In file included from /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/core/init.c:10:
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/policy/allowlist.h:6:10: fatal error: uapi/app_profile.h: No such file or directory
-    6 | #include "uapi/app_profile.h"
-      |          ^~~~~~~~~~~~~~~~~~~~
-compilation terminated.
-In file included from /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/feature/kernel_umount.c:15:
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/policy/allowlist.h:6:10: fatal error: uapi/app_profile.h: No such file or directory
-    6 | #include "uapi/app_profile.h"
-      |          ^~~~~~~~~~~~~~~~~~~~
-compilation terminated.
-make[1]: *** [scripts/Makefile.build:356: /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/core/init.o] Error 1
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/feature/sulog.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/feature/sucompat.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/hook/lsm_hook.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/hook/setuid_hook.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/hook/syscall_event_bridge.o
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/feature/sucompat.c:64:21: error: redefinition of ‘userspace_stack_buffer’
+   64 | static void __user *userspace_stack_buffer(const void *d, size_t len)
+      |                     ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/feature/sucompat.c:34:
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/include/util.h:68:28: note: previous definition of ‘userspace_stack_buffer’ with type ‘void *(const void *, size_t)’ {aka ‘void *(const void *, long unsigned int)’}
+   68 | static inline void __user *userspace_stack_buffer(const void *d, size_t len)
+      |                            ^~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/hook/lsm_hook.c: In function ‘ksu_lsm_hook’:
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/hook/lsm_hook.c:345:37: error: ‘struct list_head’ has no member named ‘pprev’; did you mean ‘prev’?
+  345 |                     hook->list.list.pprev = &head->first;
+      |                                     ^~~~~
+      |                                     prev
+cc1: note: unrecognized command-line option ‘-Wno-gcc-compat’ may have been intended to silence earlier diagnostics
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/hook/lsm_hook.c: In function ‘ksu_lsm_unhook’:
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/hook/lsm_hook.c:414:41: error: ‘struct list_head’ has no member named ‘first’
+  414 |         slot = (void **)&hook->list.head->first;
+      |                                         ^~
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/hook/lsm_hook.c: At top level:
+cc1: note: unrecognized command-line option ‘-Wno-gcc-compat’ may have been intended to silence earlier diagnostics
+make[1]: *** [scripts/Makefile.build:356: /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/feature/sucompat.o] Error 1
 make[1]: *** Waiting for unfinished jobs....
-make[1]: *** [scripts/Makefile.build:356: /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/feature/kernel_umount.o] Error 1
-In file included from /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/feature/mount_hide.c:26:
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/policy/allowlist.h:6:10: fatal error: uapi/app_profile.h: No such file or directory
-    6 | #include "uapi/app_profile.h"
-      |          ^~~~~~~~~~~~~~~~~~~~
-compilation terminated.
-make[1]: *** [scripts/Makefile.build:356: /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/feature/mount_hide.o] Error 1
+make[1]: *** [scripts/Makefile.build:356: /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/hook/lsm_hook.o] Error 1
 make: *** [Makefile:1748: _module_/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova] Error 2

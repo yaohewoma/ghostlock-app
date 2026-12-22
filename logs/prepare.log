@@ -586,12 +586,12 @@ OplusKernelEnvConfig.mk:111: myfeature is OPLUS_FEATURE_CAMERA_COMMON
 OplusKernelEnvConfig.mk:111: myfeature is OPLUS_FEATURE_WIFI_OPLUSWFD
   CHK     include/config/kernel.release
   CHK     include/generated/uapi/linux/version.h
-  UPD     include/generated/uapi/linux/version.h
   WRAP    arch/arm64/include/generated/uapi/asm/errno.h
+  UPD     include/generated/uapi/linux/version.h
+  UPD     include/config/kernel.release
   WRAP    arch/arm64/include/generated/uapi/asm/ioctl.h
   WRAP    arch/arm64/include/generated/uapi/asm/ioctls.h
   WRAP    arch/arm64/include/generated/uapi/asm/ipcbuf.h
-  UPD     include/config/kernel.release
   WRAP    arch/arm64/include/generated/uapi/asm/kvm_para.h
   WRAP    arch/arm64/include/generated/uapi/asm/mman.h
   WRAP    arch/arm64/include/generated/uapi/asm/msgbuf.h
@@ -612,14 +612,14 @@ OplusKernelEnvConfig.mk:111: myfeature is OPLUS_FEATURE_WIFI_OPLUSWFD
   WRAP    arch/arm64/include/generated/asm/div64.h
   WRAP    arch/arm64/include/generated/asm/dma.h
   WRAP    arch/arm64/include/generated/asm/dma-contiguous.h
+  CHK     include/generated/utsrelease.h
   WRAP    arch/arm64/include/generated/asm/early_ioremap.h
   WRAP    arch/arm64/include/generated/asm/emergency-restart.h
   WRAP    arch/arm64/include/generated/asm/hw_irq.h
-  CHK     include/generated/utsrelease.h
   WRAP    arch/arm64/include/generated/asm/irq_regs.h
   WRAP    arch/arm64/include/generated/asm/kdebug.h
-  UPD     include/generated/utsrelease.h
   WRAP    arch/arm64/include/generated/asm/kmap_types.h
+  UPD     include/generated/utsrelease.h
   WRAP    arch/arm64/include/generated/asm/local.h
   WRAP    arch/arm64/include/generated/asm/local64.h
   WRAP    arch/arm64/include/generated/asm/mcs_spinlock.h
@@ -640,56 +640,56 @@ OplusKernelEnvConfig.mk:111: myfeature is OPLUS_FEATURE_WIFI_OPLUSWFD
   HOSTCC  scripts/basic/bin2c
   CHK     include/generated/timeconst.h
   CC      kernel/bounds.s
-  HOSTCC  scripts/dtc/dtc.o
-  HOSTCC  scripts/genksyms/genksyms.o
-  HOSTCC  scripts/dtc/flattree.o
   UPD     include/generated/timeconst.h
+  HOSTCC  scripts/genksyms/genksyms.o
+  HOSTCC  scripts/dtc/dtc.o
+  CC      scripts/mod/empty.o
   CHK     include/generated/bounds.h
   UPD     include/generated/bounds.h
   CC      arch/arm64/kernel/asm-offsets.s
-  HOSTCC  scripts/dtc/fstree.o
-  CC      scripts/mod/empty.o
   HOSTCC  scripts/mod/mk_elfconfig
+  HOSTCC  scripts/dtc/flattree.o
+  CC      scripts/mod/devicetable-offsets.s
+  MKELF   scripts/mod/elfconfig.h
+  CHK     scripts/mod/devicetable-offsets.h
+  UPD     scripts/mod/devicetable-offsets.h
+  HOSTCC  scripts/mod/sumversion.o
   SHIPPED scripts/genksyms/parse.tab.c
   SHIPPED scripts/genksyms/lex.lex.c
   SHIPPED scripts/genksyms/parse.tab.h
   HOSTCC  scripts/genksyms/parse.tab.o
-  CC      scripts/mod/devicetable-offsets.s
-  MKELF   scripts/mod/elfconfig.h
-  HOSTCC  scripts/dtc/data.o
-  CHK     scripts/mod/devicetable-offsets.h
-  UPD     scripts/mod/devicetable-offsets.h
-  HOSTCC  scripts/mod/sumversion.o
+  HOSTCC  scripts/mod/modpost.o
+  HOSTCC  scripts/dtc/fstree.o
+  HOSTCC  scripts/genksyms/lex.lex.o
   CHK     include/generated/asm-offsets.h
+  HOSTCC  scripts/dtc/data.o
   UPD     include/generated/asm-offsets.h
   CALL    scripts/checksyscalls.sh
-  HOSTCC  scripts/genksyms/lex.lex.o
   HOSTCC  scripts/dtc/livetree.o
   HOSTCC  scripts/selinux/genheaders/genheaders
-  HOSTCC  scripts/mod/modpost.o
   HOSTCC  scripts/selinux/mdp/mdp
-  HOSTCC  scripts/mod/file2alias.o
   HOSTCC  scripts/dtc/treesource.o
   HOSTLD  scripts/genksyms/genksyms
-  HOSTCC  scripts/dtc/srcpos.o
   LDS     arch/arm64/kernel/vdso/vdso.lds
+  HOSTCC  scripts/mod/file2alias.o
+  HOSTCC  scripts/dtc/srcpos.o
   VDSOA   arch/arm64/kernel/vdso/gettimeofday.o
-  HOSTCC  scripts/dtc/checks.o
   VDSOA   arch/arm64/kernel/vdso/note.o
   VDSOA   arch/arm64/kernel/vdso/sigreturn.o
   HOSTCC  scripts/kallsyms
+  HOSTCC  scripts/dtc/checks.o
   LD      arch/arm64/kernel/vdso/vdso.so.dbg
   VDSOSYM include/generated/vdso-offsets.h
   HOSTCC  scripts/dtc/util.o
-  HOSTLD  scripts/mod/modpost
   SHIPPED scripts/dtc/dtc-lexer.lex.c
-  HOSTCC  scripts/pnmtologo
   SHIPPED scripts/dtc/dtc-parser.tab.h
-  HOSTCC  scripts/sortextable
   SHIPPED scripts/dtc/dtc-parser.tab.c
+  HOSTCC  scripts/pnmtologo
   HOSTCC  scripts/dtc/dtc-lexer.lex.o
-  HOSTCC  scripts/dtc/dtc-parser.tab.o
+  HOSTLD  scripts/mod/modpost
+  HOSTCC  scripts/sortextable
   HOSTCC  scripts/asn1_compiler
+  HOSTCC  scripts/dtc/dtc-parser.tab.o
   HOSTCC  scripts/sign-file
   HOSTCC  scripts/extract-cert
   HOSTLD  scripts/dtc/dtc
