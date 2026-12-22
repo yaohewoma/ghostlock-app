@@ -152,26 +152,102 @@ OplusKernelEnvConfig.mk:111: myfeature is OPLUS_FEATURE_WIFI_OPLUSWFD
   CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/hook/lsm_hook.o
   CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/hook/setuid_hook.o
   CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/hook/syscall_event_bridge.o
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/feature/sucompat.c:64:21: error: redefinition of ‘userspace_stack_buffer’
-   64 | static void __user *userspace_stack_buffer(const void *d, size_t len)
-      |                     ^~~~~~~~~~~~~~~~~~~~~~
-In file included from /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/feature/sucompat.c:34:
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/include/util.h:68:28: note: previous definition of ‘userspace_stack_buffer’ with type ‘void *(const void *, size_t)’ {aka ‘void *(const void *, long unsigned int)’}
-   68 | static inline void __user *userspace_stack_buffer(const void *d, size_t len)
-      |                            ^~~~~~~~~~~~~~~~~~~~~~
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/hook/lsm_hook.c: In function ‘ksu_lsm_hook’:
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/hook/lsm_hook.c:345:37: error: ‘struct list_head’ has no member named ‘pprev’; did you mean ‘prev’?
-  345 |                     hook->list.list.pprev = &head->first;
-      |                                     ^~~~~
-      |                                     prev
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/hook/syscall_hook_manager.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/hook/tp_marker.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/hook/arm64/patch_memory.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/hook/arm64/syscall_hook.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/file_wrapper.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.o
+In file included from /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c:12:
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.h:58:1: error: unknown type name ‘__poll_t’; did you mean ‘__SVBool_t’?
+   58 | __poll_t ksu_event_queue_poll(struct ksu_event_queue *queue, struct file *file, poll_table *wait);
+      | ^~~~~~~~
+      | __SVBool_t
+In file included from ./include/linux/poll.h:8,
+                 from /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c:5:
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c: In function ‘ksu_event_queue_destroy’:
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c:75:51: error: ‘EPOLLHUP’ undeclared (first use in this function); did you mean ‘POLLHUP’?
+   75 |     wake_up_interruptible_poll(&queue->read_wait, EPOLLHUP | POLLHUP);
+      |                                                   ^~~~~~~~
+./include/linux/wait.h:215:55: note: in definition of macro ‘wake_up_interruptible_poll’
+  215 |         __wake_up(x, TASK_INTERRUPTIBLE, 1, (void *) (m))
+      |                                                       ^
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c:75:51: note: each undeclared identifier is reported only once for each function it appears in
+   75 |     wake_up_interruptible_poll(&queue->read_wait, EPOLLHUP | POLLHUP);
+      |                                                   ^~~~~~~~
+./include/linux/wait.h:215:55: note: in definition of macro ‘wake_up_interruptible_poll’
+  215 |         __wake_up(x, TASK_INTERRUPTIBLE, 1, (void *) (m))
+      |                                                       ^
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/seccomp_cache.o
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c: In function ‘ksu_event_queue_push’:
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c:156:55: error: ‘EPOLLIN’ undeclared (first use in this function); did you mean ‘POLLIN’?
+  156 |         wake_up_interruptible_poll(&queue->read_wait, EPOLLIN | EPOLLRDNORM);
+      |                                                       ^~~~~~~
+./include/linux/wait.h:215:55: note: in definition of macro ‘wake_up_interruptible_poll’
+  215 |         __wake_up(x, TASK_INTERRUPTIBLE, 1, (void *) (m))
+      |                                                       ^
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c:156:65: error: ‘EPOLLRDNORM’ undeclared (first use in this function); did you mean ‘POLLRDNORM’?
+  156 |         wake_up_interruptible_poll(&queue->read_wait, EPOLLIN | EPOLLRDNORM);
+      |                                                                 ^~~~~~~~~~~
+./include/linux/wait.h:215:55: note: in definition of macro ‘wake_up_interruptible_poll’
+  215 |         __wake_up(x, TASK_INTERRUPTIBLE, 1, (void *) (m))
+      |                                                       ^
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c: In function ‘ksu_event_queue_drop’:
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c:177:51: error: ‘EPOLLIN’ undeclared (first use in this function); did you mean ‘POLLIN’?
+  177 |     wake_up_interruptible_poll(&queue->read_wait, EPOLLIN | EPOLLRDNORM);
+      |                                                   ^~~~~~~
+./include/linux/wait.h:215:55: note: in definition of macro ‘wake_up_interruptible_poll’
+  215 |         __wake_up(x, TASK_INTERRUPTIBLE, 1, (void *) (m))
+      |                                                       ^
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c:177:61: error: ‘EPOLLRDNORM’ undeclared (first use in this function); did you mean ‘POLLRDNORM’?
+  177 |     wake_up_interruptible_poll(&queue->read_wait, EPOLLIN | EPOLLRDNORM);
+      |                                                             ^~~~~~~~~~~
+./include/linux/wait.h:215:55: note: in definition of macro ‘wake_up_interruptible_poll’
+  215 |         __wake_up(x, TASK_INTERRUPTIBLE, 1, (void *) (m))
+      |                                                       ^
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c: At top level:
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c:372:1: error: unknown type name ‘__poll_t’; did you mean ‘__SVBool_t’?
+  372 | __poll_t ksu_event_queue_poll(struct ksu_event_queue *queue, struct file *file, poll_table *wait)
+      | ^~~~~~~~
+      | __SVBool_t
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c: In function ‘ksu_event_queue_poll’:
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c:374:5: error: unknown type name ‘__poll_t’; did you mean ‘__SVBool_t’?
+  374 |     __poll_t mask = 0;
+      |     ^~~~~~~~
+      |     __SVBool_t
+In file included from ./include/linux/poll.h:8,
+                 from /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c:5:
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c: In function ‘ksu_event_queue_close’:
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c:394:51: error: ‘EPOLLHUP’ undeclared (first use in this function); did you mean ‘POLLHUP’?
+  394 |     wake_up_interruptible_poll(&queue->read_wait, EPOLLHUP | POLLHUP);
+      |                                                   ^~~~~~~~
+./include/linux/wait.h:215:55: note: in definition of macro ‘wake_up_interruptible_poll’
+  215 |         __wake_up(x, TASK_INTERRUPTIBLE, 1, (void *) (m))
+      |                                                       ^
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c: At top level:
 cc1: note: unrecognized command-line option ‘-Wno-gcc-compat’ may have been intended to silence earlier diagnostics
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/hook/lsm_hook.c: In function ‘ksu_lsm_unhook’:
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/hook/lsm_hook.c:414:41: error: ‘struct list_head’ has no member named ‘first’
-  414 |         slot = (void **)&hook->list.head->first;
-      |                                         ^~
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/hook/lsm_hook.c: At top level:
-cc1: note: unrecognized command-line option ‘-Wno-gcc-compat’ may have been intended to silence earlier diagnostics
-make[1]: *** [scripts/Makefile.build:356: /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/feature/sucompat.o] Error 1
+make[1]: *** [scripts/Makefile.build:356: /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.o] Error 1
 make[1]: *** Waiting for unfinished jobs....
-make[1]: *** [scripts/Makefile.build:356: /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/hook/lsm_hook.o] Error 1
+In file included from ./include/linux/cache.h:5,
+                 from ./include/linux/printk.h:9,
+                 from ./include/linux/kernel.h:14,
+                 from ./include/linux/list.h:9,
+                 from ./include/linux/wait.h:7,
+                 from ./include/linux/wait_bit.h:8,
+                 from ./include/linux/fs.h:6,
+                 from /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/seccomp_cache.c:2:
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/seccomp_cache.c:12:34: error: ‘SECCOMP_ARCH_NATIVE_NR’ undeclared here (not in a function)
+   12 |     DECLARE_BITMAP(allow_native, SECCOMP_ARCH_NATIVE_NR);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~
+./include/uapi/linux/kernel.h:13:40: note: in definition of macro ‘__KERNEL_DIV_ROUND_UP’
+   13 | #define __KERNEL_DIV_ROUND_UP(n, d) (((n) + (d) - 1) / (d))
+      |                                        ^
+./include/linux/types.h:11:28: note: in expansion of macro ‘BITS_TO_LONGS’
+   11 |         unsigned long name[BITS_TO_LONGS(bits)]
+      |                            ^~~~~~~~~~~~~
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/seccomp_cache.c:12:5: note: in expansion of macro ‘DECLARE_BITMAP’
+   12 |     DECLARE_BITMAP(allow_native, SECCOMP_ARCH_NATIVE_NR);
+      |     ^~~~~~~~~~~~~~
+cc1: note: unrecognized command-line option ‘-Wno-gcc-compat’ may have been intended to silence earlier diagnostics
+make[1]: *** [scripts/Makefile.build:356: /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/seccomp_cache.o] Error 1
 make: *** [Makefile:1748: _module_/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova] Error 2
