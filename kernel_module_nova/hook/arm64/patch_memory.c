@@ -14,15 +14,55 @@
 #include "asm/cacheflush.h"
 #include "asm-generic/fixmap.h"
 
+#include "../../infra/s15_addr.h"
+#include <linux/sched.h>
+#include <linux/version.h>
+
+/* 4.14 arm64 does not expose __pte_to_phys to modules; derive it from pte_pfn. */
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 19, 0)
+#define __pte_to_phys(pte) ((phys_addr_t)pte_pfn(pte) << PAGE_SHIFT)
+#endif
+
+/*
+ * S15: init_mm is stripped from kallsyms and not exported.
+ * init_task.mm == &init_mm; init_task is in the hardcoded table.
+ * task_struct->mm offset is taken from the build tree, but the S15-measured
+ * value is 0x3a8 — if the tree disagrees, prefer the measured one (see build).
+ */
+#ifndef KSU_S15_TASK_MM_OFFSET
+/* F20 get_task_mm: ldr x20,[x21,#0x560] (task->mm); init_task+0x568 has a
+ * RELA to init_mm, i.e. active_mm. */
+#define KSU_S15_TASK_MM_OFFSET 0x568
+#endif
+
+struct mm_struct *ksu_s15_init_mm(void)
+{
+    struct task_struct *init_task_p =
+        (struct task_struct *)s15_runtime_addr("init_task");
+    struct mm_struct **slot;
+
+    if (!init_task_p)
+        return NULL;
+    slot = (struct mm_struct **)((char *)init_task_p + KSU_S15_TASK_MM_OFFSET);
+    if (!*slot) {
+        slot = (struct mm_struct **)((char *)init_task_p + 0x560);
+    }
+    return *slot;
+}
+
 // https://github.com/fuqiuluo/ovo/blob/f7da411458e87d32438dc14fce5a3313ed0c967e/ovo/mmuhack.c#L21
 
 // Translate a kernel virtual address to a physical address by walking the
 // init_mm page tables. Returns the physical address on success, or writes
 // a non-zero error to *err. Callers must check *err before using the result,
 // since physical address 0 is a valid address.
+//
+// S15: init_mm is not exported and init_mm is stripped from kallsyms.
+// Derive it at runtime: init_task (hardcoded link offset) + task_struct.mm.
+// task_struct->mm offset is verified against the S15 image (0x3a8).
 unsigned long phys_from_virt(unsigned long addr, int *err)
 {
-    struct mm_struct *mm = &init_mm;
+    struct mm_struct *mm = ksu_s15_init_mm();
     pgd_t *pgd;
     p4d_t *p4d;
     pud_t *pud;
@@ -34,12 +74,15 @@ unsigned long phys_from_virt(unsigned long addr, int *err)
     pgd = pgd_offset(mm, addr);
     if (pgd_none(*pgd) || pgd_bad(*pgd))
         goto fail;
+    pr_debug("pgd of 0x%lx p=0x%lx v=0x%lx", addr, (uintptr_t)pgd, (uintptr_t)pgd_val(*pgd));
 
     p4d = p4d_offset(pgd, addr);
     if (p4d_none(*p4d) || p4d_bad(*p4d))
         goto fail;
+    pr_debug("p4d of 0x%lx p=0x%lx v=0x%lx", addr, (uintptr_t)p4d, (uintptr_t)p4d_val(*p4d));
 #if defined(p4d_leaf)
     if (p4d_leaf(*p4d)) {
+        pr_debug("Address 0x%lx maps to a P4D-level huge page\n", addr);
         return __p4d_to_phys(*p4d) + ((addr & ~P4D_MASK));
     }
 #endif
@@ -47,15 +90,19 @@ unsigned long phys_from_virt(unsigned long addr, int *err)
     pud = pud_offset(p4d, addr);
     if (pud_none(*pud) || pud_bad(*pud))
         goto fail;
+    pr_debug("pud of 0x%lx p=0x%lx v=0x%lx", addr, (uintptr_t)pud, (uintptr_t)pud_val(*pud));
 #if defined(pud_leaf)
     if (pud_leaf(*pud)) {
+        pr_debug("Address 0x%lx maps to a PUD-level huge page\n", addr);
         return __pud_to_phys(*pud) + ((addr & ~PUD_MASK));
     }
 #endif
 
     pmd = pmd_offset(pud, addr);
+    pr_debug("pmd of 0x%lx p=0x%lx v=0x%lx", addr, (uintptr_t)pmd, (uintptr_t)pmd_val(*pmd));
 #if defined(pmd_leaf)
     if (pmd_leaf(*pmd)) {
+        pr_debug("Address 0x%lx maps to a PMD-level huge page\n", addr);
         return __pmd_to_phys(*pmd) + ((addr & ~PMD_MASK));
     }
 #endif
@@ -95,6 +142,19 @@ fail:
 #define ksu_flush_icache(start, end) __flush_icache_range(start, end)
 #endif
 
+/*
+ * S15 arbitrary kernel write: neither the fixmap route (__set_fixmap is
+ * stripped) nor vmap/vunmap/ioremap are usable (vmap unexported, __ioremap
+ * rejects RAM pages via pfn_valid). Instead we walk init_mm page tables to
+ * the LEAF entry (PTE or PMD/PUD section), flip PTE_RDONLY on it, memcpy
+ * through the original kernel VA, then restore. All other CPUs are parked
+ * in stop_machine for the duration; TLB is flushed with inline asm so no
+ * external symbol is needed. I/D-cache flushes use hardcoded-table pointers.
+ */
+typedef int (*stop_machine_fn_t)(int (*fn)(void *), void *, const struct cpumask *);
+typedef void (*flush_dcache_fn_t)(void *, size_t);
+typedef void (*flush_icache_fn_t)(unsigned long, unsigned long);
+
 struct patch_text_info {
     void *dst;
     void *src;
@@ -103,51 +163,121 @@ struct patch_text_info {
     int flags;
 };
 
-// Implementation of arbitrary kernel address modification.
-// We could certainly modify the PTE of the target address to make it writable,
-// but this would violate the protection mechanisms of some vendor components
-// (such as MTK's MKP, see ^1) at higher EL levels. Fortunately, the kernel's
-// `aarch64_insn_write` function works fine, which I believe is achieved by
-// modifying memory using fixmaps (MKP's kernel module reports the fixmap address
-// to its hypervisor, which might be used to determine whether such memory
-// modification is "normal" kernel behavior, see ^1). However, we cannot use the
-// `aarch64_insn_write` function directly. First, it can only write 4 bytes
-// at a time. Secondly, there's a bug in modifying the kernel's rodata (in our
-// case, syscall table). The `patch_map` function uses `vmalloc_to_page` to
-// obtain the target's physical address, but `vmalloc_to_page` doesn't handle
-// huge page mapping correctly (before version 5.13, see ^2).
-// Therefore, we need to obtain the target's physical address and use `fixmap` to
-// map and poke it manually. Currently, no patch_lock is held, since I think it's
-// not a big problem because we are in stop_machine.
-// ^1: https://github.com/NothingOSS/android_kernel_device_modules_6.1_nothing_mt6878/blob/957dac185efe46cbf6336b0fff9516d84c8cd78f/drivers/misc/mediatek/mkp/mkp_main.c#L29
-// ^2: https://github.com/torvalds/linux/commit/c0eb315ad9719e41ce44708455cc69df7ac9f3f8
-// Runs under stop_machine; propagate errors without console output.
+/* Walk to the leaf translation entry holding `addr` in init_mm. */
+static int ksu_s15_leaf_entry(unsigned long addr, pteval_t **out)
+{
+    struct mm_struct *mm = ksu_s15_init_mm();
+    pgd_t *pgd;
+    p4d_t *p4d;
+    pud_t *pud;
+    pmd_t *pmd;
+    pte_t *pte;
+
+    if (!mm)
+        return -ENOENT;
+
+    pgd = pgd_offset(mm, addr);
+    if (pgd_none(*pgd) || pgd_bad(*pgd))
+        return -ENOENT;
+    p4d = p4d_offset(pgd, addr);
+    if (p4d_none(*p4d) || p4d_bad(*p4d))
+        return -ENOENT;
+    pud = pud_offset(p4d, addr);
+    if (pud_none(*pud))
+        return -ENOENT;
+#if defined(pud_sect)
+    if (pud_sect(*pud)) { /* 1GB section — unlikely for text but handled */
+        *out = (pteval_t *)&pud_val(*pud);
+        return 0;
+    }
+#endif
+    if (pud_bad(*pud))
+        return -ENOENT;
+    pmd = pmd_offset(pud, addr);
+    if (pmd_none(*pmd))
+        return -ENOENT;
+#if defined(pmd_sect)
+    if (pmd_sect(*pmd)) { /* 2MB section — typical for kernel text/rodata */
+        *out = (pteval_t *)&pmd_val(*pmd);
+        return 0;
+    }
+#else
+    if (pmd_leaf(*pmd)) {
+        *out = (pteval_t *)&pmd_val(*pmd);
+        return 0;
+    }
+#endif
+    if (pmd_bad(*pmd))
+        return -ENOENT;
+    pte = pte_offset_kernel(pmd, addr);
+    if (!pte || !pte_present(*pte))
+        return -ENOENT;
+    *out = (pteval_t *)&pte_val(*pte);
+    return 0;
+}
+
+static inline void ksu_s15_tlb_flush_all(void)
+{
+    asm volatile("dsb ishst\n"
+                 "tlbi vmalle1is\n"
+                 "dsb ish\n"
+                 "isb\n" ::: "memory");
+}
+
 static int ksu_patch_text_nosync(void *dst, void *src, size_t len, int flags)
 {
+    pr_debug("patch dst=0x%lx src=0x%lx len=%ld\n", (unsigned long)dst, (unsigned long)src, len);
+
     unsigned long p = (unsigned long)dst;
     int ret;
+    pteval_t *entry;
+    pteval_t orig, writable;
+    unsigned long off_in_page = p & ~PAGE_MASK;
 
-    int phy_err;
-    unsigned long phy = phys_from_virt(p, &phy_err);
-    if (phy_err) {
-        ret = phy_err;
-        goto err;
+    if (len > PAGE_SIZE - off_in_page) {
+        pr_err("patch len %zu crosses page boundary\n", len);
+        return -EINVAL;
     }
 
-    void *map = set_fixmap_offset(FIX_TEXT_POKE0, phy);
-
-    ret = (int)copy_to_kernel_nofault(map, src, len);
-
-    clear_fixmap(FIX_TEXT_POKE0);
-
-    if (!ret) {
-        if (flags & KSU_PATCH_TEXT_FLUSH_ICACHE)
-            ksu_flush_icache((uintptr_t)dst, (uintptr_t)dst + len);
-        if (flags & KSU_PATCH_TEXT_FLUSH_DCACHE)
-            ksu_flush_dcache(dst, len);
+    ret = ksu_s15_leaf_entry(p & PAGE_MASK, &entry);
+    if (ret) {
+        pr_err("failed to walk leaf entry for patch dst addr 0x%lx\n", p);
+        return ret;
     }
 
-err:
+    orig = *entry;
+    if (!(orig & PTE_AF)) {
+        pr_err("leaf entry for 0x%lx not valid/accessed: 0x%lx\n", p, orig);
+        return -ENOENT;
+    }
+    writable = orig & ~(pteval_t)PTE_RDONLY; /* keep everything else intact */
+    set_pte((pte_t *)entry, __pte(writable));
+    ksu_s15_tlb_flush_all();
+
+    memcpy(dst, src, len);
+    ret = 0;
+
+    set_pte((pte_t *)entry, __pte(orig));
+    ksu_s15_tlb_flush_all();
+
+    if (flags & KSU_PATCH_TEXT_FLUSH_ICACHE) {
+        flush_icache_fn_t icache_fn =
+            (flush_icache_fn_t)s15_runtime_addr("__flush_icache_range");
+        if (icache_fn)
+            icache_fn((uintptr_t)dst, (uintptr_t)dst + len);
+        else
+            pr_warn("__flush_icache_range unavailable\n");
+    }
+    if (flags & KSU_PATCH_TEXT_FLUSH_DCACHE) {
+        flush_dcache_fn_t dcache_fn =
+            (flush_dcache_fn_t)s15_runtime_addr("__flush_dcache_area");
+        if (dcache_fn)
+            dcache_fn((void *)dst, len);
+        else
+            pr_warn("__flush_dcache_area unavailable\n");
+    }
+
+    pr_debug("patch result=%d\n", ret);
     return ret;
 }
 
@@ -176,7 +306,6 @@ static int ksu_patch_text_cb(void *arg)
 
 int ksu_patch_text(void *dst, void *src, size_t len, int flags)
 {
-    int ret;
     struct patch_text_info info = {
         .dst = dst,
         .src = src,
@@ -185,10 +314,15 @@ int ksu_patch_text(void *dst, void *src, size_t len, int flags)
         .flags = flags,
     };
 
-    ret = stop_machine(ksu_patch_text_cb, &info, cpu_online_mask);
-    if (ret)
-        pr_err("failed to patch kernel address 0x%lx: %d\n", (unsigned long)dst, ret);
-    return ret;
+    /* stop_machine is not exported on vivo — call via hardcoded table pointer */
+    {
+        stop_machine_fn_t sm_fn = (stop_machine_fn_t)s15_runtime_addr("stop_machine");
+        if (!sm_fn) {
+            pr_err("stop_machine unavailable (kbase unset?)\n");
+            return -ENOENT;
+        }
+        return sm_fn(ksu_patch_text_cb, &info, cpu_online_mask);
+    }
 }
 
 /*

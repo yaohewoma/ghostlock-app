@@ -666,8 +666,10 @@ static int do_lookup_symbols(void __user *arg)
     if (!cmd.count || cmd.count > KSU_LOOKUP_SYMBOLS_MAX)
         return -EINVAL;
 
-    names = kvcalloc(cmd.count, sizeof(*names), GFP_KERNEL);
-    addrs = kvcalloc(cmd.count, sizeof(*addrs), GFP_KERNEL);
+    /* S15: kvcalloc/kvfree are not exported by the 4.14 kernel; count is
+     * bounded by KSU_LOOKUP_SYMBOLS_MAX so plain kcalloc/kfree suffice. */
+    names = kcalloc(cmd.count, sizeof(*names), GFP_KERNEL);
+    addrs = kcalloc(cmd.count, sizeof(*addrs), GFP_KERNEL);
     if (!names || !addrs) {
         ret = -ENOMEM;
         goto out;
@@ -714,8 +716,8 @@ out:
         for (i = 0; i < cmd.count; i++)
             kfree(names[i]);
     }
-    kvfree(names);
-    kvfree(addrs);
+    kfree(names);
+    kfree(addrs);
     return ret;
 }
 

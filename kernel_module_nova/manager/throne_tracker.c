@@ -14,6 +14,7 @@
 #include "manager/apk_sign.h"
 #include "klog.h" // IWYU pragma: keep
 #include "manager/manager_identity.h"
+#include "../infra/s15_compat.h"
 #include "manager/throne_tracker.h"
 #include "extension/dynamic_sig_fallback.h"
 #include "../infra/s15_compat.h"

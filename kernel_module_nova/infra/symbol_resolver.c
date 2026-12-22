@@ -32,6 +32,31 @@ void *ksu_resolve_symbol_for_functable_hook(const char *symbol_name)
     return (void *)find_kernel_symbol_exact(symbol_name);
 }
 
+/*
+ * Resolve @count kernel image symbols. NULL entries in @names are skipped.
+ * @addrs[i] is 0 for names that do not resolve. Returns the number of
+ * resolved names, or -errno. (S15: batch kallsyms walk is unnecessary —
+ * find_kernel_symbol_exact() already covers kbase-table + kallsyms lookup.)
+ */
+int ksu_lookup_kernel_symbols(const char *const *names, unsigned long *addrs, u32 count)
+{
+    u32 i;
+    int resolved = 0;
+
+    if (!names || !addrs)
+        return -EINVAL;
+
+    for (i = 0; i < count; i++) {
+        addrs[i] = 0;
+        if (!names[i])
+            continue;
+        addrs[i] = find_kernel_symbol_exact(names[i]);
+        if (addrs[i])
+            resolved++;
+    }
+    return resolved;
+}
+
 void __init ksu_init_symbol_resolver()
 {
     pr_info("ksu_s15: resolver ready, kbase=0x%lx\n", ksu_s15_kbase);

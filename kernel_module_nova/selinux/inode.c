@@ -65,7 +65,11 @@ int ksu_selinux_superblock_init(void)
 
 struct inode_security_struct *ksu_selinux_inode(const struct inode *inode)
 {
-#if defined(MODULE) && defined(CONFIG_DEBUG_INFO_BTF)
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 17, 0)
+    /* pre-blob kernels: i_security is the inode_security_struct directly,
+     * and selinux_inode() is not exported to modules */
+    return inode->i_security;
+#elif defined(MODULE) && defined(CONFIG_DEBUG_INFO_BTF)
     struct inode_security_struct *security;
 
     if (!inode->i_security)

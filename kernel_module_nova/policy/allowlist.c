@@ -23,6 +23,7 @@
 #include "selinux/selinux.h"
 #include "policy/allowlist.h"
 #include "manager/manager_identity.h"
+#include "../infra/s15_compat.h"
 
 /* 4.14: the kernel does not provide the fallthrough macro */
 #if LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0)

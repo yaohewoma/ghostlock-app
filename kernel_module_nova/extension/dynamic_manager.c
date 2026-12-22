@@ -20,6 +20,7 @@
 #include <linux/kernel.h>
 
 #include "klog.h" // IWYU pragma: keep
+#include "../infra/s15_compat.h"
 #include "ksu.h"
 #include "dynamic_manager.h"
 #include "manager/manager_identity.h"

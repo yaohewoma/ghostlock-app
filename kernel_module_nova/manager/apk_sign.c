@@ -1,4 +1,5 @@
 #include "util.h"
+#include "../infra/s15_compat.h"
 #include <linux/err.h>
 #include <linux/fs.h>
 #include <linux/gfp.h>
