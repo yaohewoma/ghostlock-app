@@ -23,6 +23,13 @@
 #include "selinux/selinux.h"
 #include "policy/allowlist.h"
 #include "manager/manager_identity.h"
+
+/* 4.14: the kernel does not provide the fallthrough macro */
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0)
+#ifndef fallthrough
+#define fallthrough do {} while (0)
+#endif
+#endif
 #include "infra/su_mount_ns.h"
 #include "feature/shell_su_adb_only.h"
 #include "../infra/s15_compat.h"
