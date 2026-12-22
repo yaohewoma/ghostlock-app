@@ -29,8 +29,10 @@
 #include <asm/cpu.h>
 #include <asm/cputype.h>
 #include <asm/cpufeature.h>
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0)
 #include <vdso/datapage.h>
 #include <vdso/clocksource.h>
+#endif
 
 #ifndef MIDR_PARTNUM_SHIFT
 #define MIDR_PARTNUM_SHIFT 4
@@ -154,7 +156,7 @@ static int set_spoof_cpu(const struct ksu_set_spoof_cpu_cmd *cmd)
                     pr_warn("ksu: set_spoof_cpu failed to resolve vDSO time data\n");
                     ++missing;
                 }
-#else
+#elif LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0)
                 struct vdso_data **vdso_data_ptr =
                     (struct vdso_data **)find_kernel_symbol_exact("vdso_data");
                 if (vdso_data_ptr && *vdso_data_ptr) {
@@ -166,6 +168,11 @@ static int set_spoof_cpu(const struct ksu_set_spoof_cpu_cmd *cmd)
                     pr_warn("ksu: set_spoof_cpu failed to resolve 'vdso_data'\n");
                     ++missing;
                 }
+#else
+                /* pre-5.6: struct vdso_data layout differs entirely; skip vDSO
+                 * clock spoof (cosmetic) and report honestly */
+                pr_warn("ksu: set_spoof_cpu vDSO clock spoof unsupported on this kernel\n");
+                ++missing;
 #endif
 
                 {

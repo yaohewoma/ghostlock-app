@@ -579,6 +579,12 @@ static int do_nuke_ext4_sysfs(void __user *arg)
 
 static int do_set_init_pgrp(void __user *arg)
 {
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 19, 0)
+    /* 4.14: tasklist_lock / init_task / change_pid are unexported; degrade
+     * honestly instead of producing an unloadable module. */
+    (void)arg;
+    return -ENOSYS;
+#else
     int err;
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
     struct pid *pids[PIDTYPE_MAX] = { 0 };
@@ -608,6 +614,7 @@ out:
 #endif
 
     return err;
+#endif /* < 4.19 stub */
 }
 
 static int do_get_sulog_fd(void __user *arg)
