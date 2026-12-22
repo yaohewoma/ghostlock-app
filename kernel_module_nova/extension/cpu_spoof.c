@@ -175,6 +175,7 @@ static int set_spoof_cpu(const struct ksu_set_spoof_cpu_cmd *cmd)
                 ++missing;
 #endif
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0)
                 {
                     struct clocksource **curr_cs_ptr =
                         (struct clocksource **)find_kernel_symbol_exact(
@@ -199,6 +200,11 @@ static int set_spoof_cpu(const struct ksu_set_spoof_cpu_cmd *cmd)
                         ++missing;
                     }
                 }
+#else
+                /* pre-5.6: struct clocksource has no vdso_clock_mode; skip */
+                pr_warn("ksu: set_spoof_cpu vDSO clocksource override unsupported on this kernel\n");
+                ++missing;
+#endif
 
                 {
                     unsigned long *caps =
