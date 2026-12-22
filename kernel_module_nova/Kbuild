@@ -118,9 +118,14 @@ ccflags-y += -I$(srctree)/security/selinux -I$(srctree)/security/selinux/include
 ccflags-y += -I$(objtree)/security/selinux -include $(srctree)/include/uapi/asm-generic/errno.h
 
 ifneq ($(KBUILD_EXTMOD),)
-# 6.18 exports the external module source as srcroot when M/MO are used.
+# 6.x exports the external module source as srcroot when M/MO are used.
+# 4.14 defines neither srcroot nor src in extmod mode — fall back to
+# KBUILD_EXTMOD, which is always set to the M= path by the kbuild wrapper.
 ifneq ($(srcroot),)
 KSU_KERNEL_DIR := $(srcroot)
+endif
+ifndef KSU_KERNEL_DIR
+KSU_KERNEL_DIR := $(KBUILD_EXTMOD)
 endif
 endif
 ifndef KSU_KERNEL_DIR
