@@ -132,7 +132,7 @@ OplusKernelEnvConfig.mk:111: myfeature is OPLUS_FEATURE_CORE_CTL
 OplusKernelEnvConfig.mk:111: myfeature is OPLUS_FEATURE_STORAGE_TOOL
 OplusKernelEnvConfig.mk:111: myfeature is OPLUS_FEATURE_CAMERA_COMMON
 OplusKernelEnvConfig.mk:111: myfeature is OPLUS_FEATURE_WIFI_OPLUSWFD
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/Kbuild:176: -- KernelSU: ./usr/include not found, preinit disabled
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/Kbuild:181: -- KernelSU: ./usr/include not found, preinit disabled
 -- KernelSU version (K7x pinned): 30603
 -- SukiSU version: 30603 [v3.0.0@k7x-ksu-build]
 -- KernelSU Manager package name: com.sukisu.nova
