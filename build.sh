@@ -17,7 +17,7 @@ TREE_URL="${TREE_URL:-https://github.com/yaohewoma/android_kernel_mtk6853.git}"
 TREE_BRANCH="${TREE_BRANCH:-k7x-ksu-build}"
 WORK="$PWD/work"
 TREE="$WORK/kernel"
-MOD="$PWD/kernel_module"
+MOD="$PWD/kernel_module_nova"
 OUT="$PWD/out"
 CFG="$PWD/config"
 
@@ -79,24 +79,36 @@ fi
 cp "$CFG/Module.symvers" "$TREE/Module.symvers"
 echo "real symvers: $(wc -l < "$CFG/Module.symvers") symbols"
 
+echo "== [5.5/6] widen Module.symvers with a best-effort full tree build"
+# The official-modules symvers (635 symbols) misses core exports the KSU ko
+# needs (up_read, flex_array_*, crypto_alloc_shash, ...). A best-effort
+# `make -k modules` appends exact CRCs for every file that compiles; vendor
+# files that fail (OPPO_HANS undefined symbols) simply contribute nothing.
+# genksyms CRCs depend only on header content, so these match the device.
+make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- -k -j"$(nproc)" modules \
+    > "$OUT/fullbuild.log" 2>&1 || true
+echo "symvers after widen: $(wc -l < "$TREE/Module.symvers") symbols"
+
 echo "== [6/6] build kernel_module"
 make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- M="$MOD" modules -j"$(nproc)" \
     > "$OUT/build.log" 2>&1 || { tail -80 "$OUT/build.log"; exit 1; }
 
-# Module target name changed from ksu_raw.o to kernelsu.o in the newer
-# SukiSU-based tree (ksud detects the module via /proc/modules name
-# "kernelsu"). Accept either so the artifact is always emitted as ksu_raw.ko
-# for the existing exploit-side loader.
 KO="$MOD/kernelsu.ko"
-if [ ! -f "$KO" ]; then
-    KO="$MOD/ksu_raw.ko"
-fi
-test -f "$KO" || { echo "FATAL: neither kernelsu.ko nor ksu_raw.ko produced"; tail -60 "$OUT/build.log"; exit 1; }
-echo "built module: $KO"
+test -f "$KO" || { echo "FATAL: $KO not produced"; tail -80 "$OUT/build.log"; exit 1; }
 aarch64-linux-gnu-strip -d "$KO" 2>/dev/null || true
-cp "$KO" "$OUT/ksu_raw.ko"
-# Also emit the canonical name so reloaders that look for kernelsu.ko work.
+# Sign AFTER strip with the K7x self-signed cert. The matching k7x_cert.der is
+# injected into .builtin_trusted_keys per boot before insmod.
+if [ -f "$PWD/signing/k7x_key.pem" ] && [ -x "$TREE/scripts/sign-file" ]; then
+    "$TREE/scripts/sign-file" sha256 "$PWD/signing/k7x_key.pem" "$PWD/signing/k7x_cert.pem" "$KO" \
+        && echo "signed with k7x_cert"
+else
+    echo "WARN: sign-file or k7x_key.pem missing, ko left unsigned"
+fi
 cp "$KO" "$OUT/kernelsu.ko"
+# Compatibility copy: old exploit-side scripts expect this file name.  The
+# embedded module name (and therefore /proc/modules) remains "kernelsu".
+cp "$KO" "$OUT/ksu_raw.ko"
+cp "$KO" "$MOD/ksu_raw.ko"
 
 echo "== diagnostics"
 aarch64-linux-gnu-nm -u "$KO" > "$OUT/undefined_symbols.txt" 2>&1 || true
@@ -104,6 +116,21 @@ echo "undefined symbols: $(wc -l < "$OUT/undefined_symbols.txt")"
 grep -E "no symbol version|WARNING" "$OUT/build.log" | head -40 > "$OUT/modpost_warnings.txt" || true
 cp "$TREE/.config" "$OUT/built_config"
 cp "$MOD/Module.symvers" "$OUT/module_Module.symvers" 2>/dev/null || true
+
+echo "== undefined symbol export check"
+{
+  echo "# undefined symbols vs kernel EXPORT_SYMBOL"
+  awk '$1=="U"{print $2}' "$OUT/undefined_symbols.txt" | sort -u | while read -r name; do
+    [ -n "$name" ] || continue
+    if grep -R -q -E "EXPORT_SYMBOL(_GPL|_GPL_FUTURE)?[[:space:]]*\\(${name}\\)" \
+        "$TREE" --include='*.c' --include='*.h' 2>/dev/null; then
+      echo "EXPORTED $name"
+    else
+      echo "MISSING  $name"
+    fi
+  done
+} > "$OUT/symbol_export_check.txt" 2>&1
+cat "$OUT/symbol_export_check.txt"
 
 ls -la "$OUT/ksu_raw.ko"
 sha256sum "$OUT/ksu_raw.ko"
