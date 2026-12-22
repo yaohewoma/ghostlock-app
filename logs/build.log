@@ -158,96 +158,123 @@ OplusKernelEnvConfig.mk:111: myfeature is OPLUS_FEATURE_WIFI_OPLUSWFD
   CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/hook/arm64/syscall_hook.o
   CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/file_wrapper.o
   CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.o
-In file included from /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c:12:
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.h:58:1: error: unknown type name ‘__poll_t’; did you mean ‘__SVBool_t’?
-   58 | __poll_t ksu_event_queue_poll(struct ksu_event_queue *queue, struct file *file, poll_table *wait);
-      | ^~~~~~~~
-      | __SVBool_t
-In file included from ./include/linux/poll.h:8,
-                 from /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c:5:
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c: In function ‘ksu_event_queue_destroy’:
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c:75:51: error: ‘EPOLLHUP’ undeclared (first use in this function); did you mean ‘POLLHUP’?
-   75 |     wake_up_interruptible_poll(&queue->read_wait, EPOLLHUP | POLLHUP);
-      |                                                   ^~~~~~~~
-./include/linux/wait.h:215:55: note: in definition of macro ‘wake_up_interruptible_poll’
-  215 |         __wake_up(x, TASK_INTERRUPTIBLE, 1, (void *) (m))
-      |                                                       ^
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c:75:51: note: each undeclared identifier is reported only once for each function it appears in
-   75 |     wake_up_interruptible_poll(&queue->read_wait, EPOLLHUP | POLLHUP);
-      |                                                   ^~~~~~~~
-./include/linux/wait.h:215:55: note: in definition of macro ‘wake_up_interruptible_poll’
-  215 |         __wake_up(x, TASK_INTERRUPTIBLE, 1, (void *) (m))
-      |                                                       ^
   CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/seccomp_cache.o
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c: In function ‘ksu_event_queue_push’:
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c:156:55: error: ‘EPOLLIN’ undeclared (first use in this function); did you mean ‘POLLIN’?
-  156 |         wake_up_interruptible_poll(&queue->read_wait, EPOLLIN | EPOLLRDNORM);
-      |                                                       ^~~~~~~
-./include/linux/wait.h:215:55: note: in definition of macro ‘wake_up_interruptible_poll’
-  215 |         __wake_up(x, TASK_INTERRUPTIBLE, 1, (void *) (m))
-      |                                                       ^
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c:156:65: error: ‘EPOLLRDNORM’ undeclared (first use in this function); did you mean ‘POLLRDNORM’?
-  156 |         wake_up_interruptible_poll(&queue->read_wait, EPOLLIN | EPOLLRDNORM);
-      |                                                                 ^~~~~~~~~~~
-./include/linux/wait.h:215:55: note: in definition of macro ‘wake_up_interruptible_poll’
-  215 |         __wake_up(x, TASK_INTERRUPTIBLE, 1, (void *) (m))
-      |                                                       ^
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c: In function ‘ksu_event_queue_drop’:
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c:177:51: error: ‘EPOLLIN’ undeclared (first use in this function); did you mean ‘POLLIN’?
-  177 |     wake_up_interruptible_poll(&queue->read_wait, EPOLLIN | EPOLLRDNORM);
-      |                                                   ^~~~~~~
-./include/linux/wait.h:215:55: note: in definition of macro ‘wake_up_interruptible_poll’
-  215 |         __wake_up(x, TASK_INTERRUPTIBLE, 1, (void *) (m))
-      |                                                       ^
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c:177:61: error: ‘EPOLLRDNORM’ undeclared (first use in this function); did you mean ‘POLLRDNORM’?
-  177 |     wake_up_interruptible_poll(&queue->read_wait, EPOLLIN | EPOLLRDNORM);
-      |                                                             ^~~~~~~~~~~
-./include/linux/wait.h:215:55: note: in definition of macro ‘wake_up_interruptible_poll’
-  215 |         __wake_up(x, TASK_INTERRUPTIBLE, 1, (void *) (m))
-      |                                                       ^
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c: At top level:
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c:372:1: error: unknown type name ‘__poll_t’; did you mean ‘__SVBool_t’?
-  372 | __poll_t ksu_event_queue_poll(struct ksu_event_queue *queue, struct file *file, poll_table *wait)
-      | ^~~~~~~~
-      | __SVBool_t
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c: In function ‘ksu_event_queue_poll’:
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c:374:5: error: unknown type name ‘__poll_t’; did you mean ‘__SVBool_t’?
-  374 |     __poll_t mask = 0;
-      |     ^~~~~~~~
-      |     __SVBool_t
-In file included from ./include/linux/poll.h:8,
-                 from /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c:5:
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c: In function ‘ksu_event_queue_close’:
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c:394:51: error: ‘EPOLLHUP’ undeclared (first use in this function); did you mean ‘POLLHUP’?
-  394 |     wake_up_interruptible_poll(&queue->read_wait, EPOLLHUP | POLLHUP);
-      |                                                   ^~~~~~~~
-./include/linux/wait.h:215:55: note: in definition of macro ‘wake_up_interruptible_poll’
-  215 |         __wake_up(x, TASK_INTERRUPTIBLE, 1, (void *) (m))
-      |                                                       ^
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.c: At top level:
-cc1: note: unrecognized command-line option ‘-Wno-gcc-compat’ may have been intended to silence earlier diagnostics
-make[1]: *** [scripts/Makefile.build:356: /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/event_queue.o] Error 1
-make[1]: *** Waiting for unfinished jobs....
-In file included from ./include/linux/cache.h:5,
-                 from ./include/linux/printk.h:9,
-                 from ./include/linux/kernel.h:14,
-                 from ./include/linux/list.h:9,
-                 from ./include/linux/wait.h:7,
-                 from ./include/linux/wait_bit.h:8,
-                 from ./include/linux/fs.h:6,
-                 from /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/seccomp_cache.c:2:
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/seccomp_cache.c:12:34: error: ‘SECCOMP_ARCH_NATIVE_NR’ undeclared here (not in a function)
-   12 |     DECLARE_BITMAP(allow_native, SECCOMP_ARCH_NATIVE_NR);
-      |                                  ^~~~~~~~~~~~~~~~~~~~~~
-./include/uapi/linux/kernel.h:13:40: note: in definition of macro ‘__KERNEL_DIV_ROUND_UP’
-   13 | #define __KERNEL_DIV_ROUND_UP(n, d) (((n) + (d) - 1) / (d))
-      |                                        ^
-./include/linux/types.h:11:28: note: in expansion of macro ‘BITS_TO_LONGS’
-   11 |         unsigned long name[BITS_TO_LONGS(bits)]
-      |                            ^~~~~~~~~~~~~
-/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/seccomp_cache.c:12:5: note: in expansion of macro ‘DECLARE_BITMAP’
-   12 |     DECLARE_BITMAP(allow_native, SECCOMP_ARCH_NATIVE_NR);
-      |     ^~~~~~~~~~~~~~
-cc1: note: unrecognized command-line option ‘-Wno-gcc-compat’ may have been intended to silence earlier diagnostics
-make[1]: *** [scripts/Makefile.build:356: /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/seccomp_cache.o] Error 1
-make: *** [Makefile:1748: _module_/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova] Error 2
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/su_mount_ns.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/symbol_resolver.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/s15_addr.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/s15_glue.o
+  AS [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/s15_glue_asm.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/feature/rootguard.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/manager/apk_sign.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/manager/pkg_observer.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/manager/throne_tracker.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/extension/dynamic_manager.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/extension/dynamic_sig_fallback.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/policy/allowlist.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/policy/app_profile.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/policy/feature.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/extension/extension.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/extension/cpu_spoof.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/extension/umount_paths.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/extension/susfs_extension.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/extension/version_spoof.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/runtime/boot_event.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/runtime/ksud_integration.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/infra/btf_parser.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/selinux/inode.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/selinux/selinux.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/selinux/rules.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/selinux/sepolicy.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/sulog/event.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/sulog/fd.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/supercall/dispatch.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/supercall/perm.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/supercall/supercall.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/feature/adb_root.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/feature/selinux_hide.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/feature/shell_su_adb_only.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/feature/uts_spoof.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/feature/avc_spoof.o
+  CC [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/extension/kpm.o
+  LD [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.o
+  Building modules, stage 2.
+/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/Kbuild:181: -- KernelSU: ./usr/include not found, preinit disabled
+-- KernelSU version (K7x pinned): 30603
+-- SukiSU version: 30603 [v3.0.0@k7x-ksu-build]
+-- KernelSU Manager package name: com.sukisu.nova
+-- KernelSU Manager signature size: 0x35c
+-- KernelSU Manager signature hash: 947ae944f3de4ed4c21a7e4f7953ecf351bfa2b36239da37a34111ad29993eef
+-- KernelSU is PR Build: 0
+-- KERNEL_VERSION: 4.14
+-- KERNEL_TYPE: Non-GKI
+-- KPM is disabled
+-- KSU_NEW_DCACHE_FLUSH: 0
+  MODPOST 1 modules
+WARNING: "d_path" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "up_read" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "strchrnul" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "crypto_alloc_shash" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "_raw_write_lock_irqsave" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "init_mm" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "path_umount" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "ksu_lookup_kernel_symbols" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "find_next_bit" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "__pte_to_phys" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "mntns_operations" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "get_unused_fd_flags" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "param_ops_bool" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "ksu_module_blacklist_init" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "path_get" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "strncpy_from_user" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "override_creds" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "kstrdup" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "_raw_write_unlock_irqrestore" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "kernel_read" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "__flush_dcache_area" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "set_fs_pwd" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "mutex_lock_interruptible" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "_raw_write_unlock" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "uts_sem" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "memstart_addr" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "_raw_write_lock" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "dentry_path_raw" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "init_uts_ns" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "__rcu_read_unlock" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "kallsyms_lookup_name" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "__flush_icache_range" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "up_write" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "strndup_user" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "down_write" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "fput" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "flex_array_get" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "ns_get_path" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "stop_machine" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "strrchr" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "vzalloc" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "selinux_inode" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "crypto_destroy_tfm" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "down_read_trylock" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "_raw_spin_lock" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "kvcalloc" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "flex_array_free" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "init_pid_ns" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "copy_to_kernel_nofault" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "fd_install" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "path_mount" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "__put_task_struct" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "flex_array_alloc" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "__set_fixmap" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "get_pid_task" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "flex_array_put" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "__rcu_read_lock" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "param_ops_ulong" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "flex_array_get_ptr" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "find_pid_ns" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "revert_creds" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "krealloc" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: "flex_array_prealloc" [/home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko] undefined!
+WARNING: modpost: Found 8 section mismatch(es).
+To see full details build your kernel with:
+'make CONFIG_DEBUG_SECTION_MISMATCH=y'
+  CC      /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.mod.o
+  LD [M]  /home/runner/work/ghostlock-app/ghostlock-app/kernel_module_nova/kernelsu.ko
