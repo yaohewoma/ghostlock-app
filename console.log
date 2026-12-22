@@ -1,6 +1,6 @@
 == [1/6] fetch 4.14 kernel tree
 Cloning into '/home/runner/work/ghostlock-app/ghostlock-app/work/kernel'...
-Updating files:  31% (27951/89653)Updating files:  32% (28689/89653)Updating files:  33% (29586/89653)Updating files:  34% (30483/89653)Updating files:  35% (31379/89653)Updating files:  36% (32276/89653)Updating files:  37% (33172/89653)Updating files:  38% (34069/89653)Updating files:  39% (34965/89653)Updating files:  40% (35862/89653)Updating files:  41% (36758/89653)Updating files:  42% (37655/89653)Updating files:  43% (38551/89653)Updating files:  44% (39448/89653)Updating files:  45% (40344/89653)Updating files:  46% (41241/89653)Updating files:  47% (42137/89653)Updating files:  48% (43034/89653)Updating files:  49% (43930/89653)Updating files:  50% (44827/89653)Updating files:  51% (45724/89653)Updating files:  52% (46620/89653)Updating files:  53% (47517/89653)Updating files:  54% (48413/89653)Updating files:  55% (49310/89653)Updating files:  55% (49739/89653)Updating files:  56% (50206/89653)Updating files:  57% (51103/89653)Updating files:  58% (51999/89653)Updating files:  59% (52896/89653)Updating files:  60% (53792/89653)Updating files:  61% (54689/89653)Updating files:  62% (55585/89653)Updating files:  63% (56482/89653)Updating files:  64% (57378/89653)Updating files:  65% (58275/89653)Updating files:  66% (59171/89653)Updating files:  67% (60068/89653)Updating files:  68% (60965/89653)Updating files:  69% (61861/89653)Updating files:  70% (62758/89653)Updating files:  71% (63654/89653)Updating files:  72% (64551/89653)Updating files:  73% (65447/89653)Updating files:  74% (66344/89653)Updating files:  75% (67240/89653)Updating files:  76% (68137/89653)Updating files:  76% (68423/89653)Updating files:  77% (69033/89653)Updating files:  78% (69930/89653)Updating files:  79% (70826/89653)Updating files:  80% (71723/89653)Updating files:  81% (72619/89653)Updating files:  82% (73516/89653)Updating files:  83% (74412/89653)Updating files:  84% (75309/89653)Updating files:  85% (76206/89653)Updating files:  86% (77102/89653)Updating files:  87% (77999/89653)Updating files:  88% (78895/89653)Updating files:  89% (79792/89653)Updating files:  90% (80688/89653)Updating files:  91% (81585/89653)Updating files:  92% (82481/89653)Updating files:  93% (83378/89653)Updating files:  94% (84274/89653)Updating files:  95% (85171/89653)Updating files:  96% (86067/89653)Updating files:  97% (86964/89653)Updating files:  98% (87860/89653)Updating files:  99% (88757/89653)Updating files: 100% (89653/89653)Updating files: 100% (89653/89653), done.
+Updating files:  24% (21864/89653)Updating files:  25% (22414/89653)Updating files:  26% (23310/89653)Updating files:  27% (24207/89653)Updating files:  28% (25103/89653)Updating files:  29% (26000/89653)Updating files:  30% (26896/89653)Updating files:  31% (27793/89653)Updating files:  32% (28689/89653)Updating files:  33% (29586/89653)Updating files:  34% (30483/89653)Updating files:  35% (31379/89653)Updating files:  36% (32276/89653)Updating files:  36% (32926/89653)Updating files:  37% (33172/89653)Updating files:  38% (34069/89653)Updating files:  39% (34965/89653)Updating files:  40% (35862/89653)Updating files:  41% (36758/89653)Updating files:  42% (37655/89653)Updating files:  43% (38551/89653)Updating files:  44% (39448/89653)Updating files:  45% (40344/89653)Updating files:  46% (41241/89653)Updating files:  47% (42137/89653)Updating files:  48% (43034/89653)Updating files:  49% (43930/89653)Updating files:  50% (44827/89653)Updating files:  51% (45724/89653)Updating files:  52% (46620/89653)Updating files:  52% (46967/89653)Updating files:  53% (47517/89653)Updating files:  54% (48413/89653)Updating files:  55% (49310/89653)Updating files:  56% (50206/89653)Updating files:  57% (51103/89653)Updating files:  58% (51999/89653)Updating files:  59% (52896/89653)Updating files:  60% (53792/89653)Updating files:  61% (54689/89653)Updating files:  62% (55585/89653)Updating files:  63% (56482/89653)Updating files:  64% (57378/89653)Updating files:  65% (58275/89653)Updating files:  66% (59171/89653)Updating files:  67% (60068/89653)Updating files:  67% (60325/89653)Updating files:  68% (60965/89653)Updating files:  69% (61861/89653)Updating files:  70% (62758/89653)Updating files:  71% (63654/89653)Updating files:  72% (64551/89653)Updating files:  73% (65447/89653)Updating files:  74% (66344/89653)Updating files:  75% (67240/89653)Updating files:  76% (68137/89653)Updating files:  77% (69033/89653)Updating files:  78% (69930/89653)Updating files:  79% (70826/89653)Updating files:  79% (71202/89653)Updating files:  80% (71723/89653)Updating files:  81% (72619/89653)Updating files:  82% (73516/89653)Updating files:  83% (74412/89653)Updating files:  84% (75309/89653)Updating files:  85% (76206/89653)Updating files:  86% (77102/89653)Updating files:  87% (77999/89653)Updating files:  88% (78895/89653)Updating files:  89% (79792/89653)Updating files:  90% (80688/89653)Updating files:  91% (81585/89653)Updating files:  92% (82481/89653)Updating files:  93% (83378/89653)Updating files:  94% (84274/89653)Updating files:  95% (85171/89653)Updating files:  96% (86067/89653)Updating files:  96% (86095/89653)Updating files:  97% (86964/89653)Updating files:  98% (87860/89653)Updating files:  99% (88757/89653)Updating files: 100% (89653/89653)Updating files: 100% (89653/89653), done.
 # SPDX-License-Identifier: GPL-2.0
 VERSION = 4
 PATCHLEVEL = 14
@@ -14,14 +14,14 @@ CONFIG_MODVERSIONS=y
 CONFIG_KALLSYMS=y
 CONFIG_LOCALVERSION=""
 == [4/6] olddefconfig + modules_prepare
-      |     ^~~~~~~~~~~~~~~~~~~~~~
-scripts/sign-file.c:153:17: warning: ‘ENGINE_load_private_key’ is deprecated: Since OpenSSL 3.0 [-Wdeprecated-declarations]
   153 |                 private_key = ENGINE_load_private_key(e, private_key_name,
       |                 ^~~~~~~~~~~
 In file included from scripts/sign-file.c:30:
 /usr/include/openssl/engine.h:638:11: note: declared here
   638 | EVP_PKEY *ENGINE_load_private_key(ENGINE *e, const char *key_id,
       |           ^~~~~~~~~~~~~~~~~~~~~~~
+  HOSTCC  scripts/dtc/dtc-parser.tab.o
+  HOSTLD  scripts/dtc/dtc
 == [5/6] feed real CRC symvers
 real symvers: 635 symbols
 == [5.5/6] widen Module.symvers with a best-effort full tree build
@@ -29,7 +29,7 @@ symvers after widen: 635 symbols
 == [6/6] build kernel_module
 WARN: sign-file or k7x_key.pem missing, ko left unsigned
 == diagnostics
-undefined symbols: 132
+undefined symbols: 105
 == undefined symbol export check
 # undefined symbols vs kernel EXPORT_SYMBOL
 EXPORTED ___ratelimit
@@ -39,8 +39,6 @@ EXPORTED __check_object_size
 EXPORTED __cpu_online_mask
 EXPORTED __cpu_possible_mask
 EXPORTED __dynamic_pr_debug
-MISSING  __flush_dcache_area
-MISSING  __flush_icache_range
 EXPORTED __get_free_pages
 EXPORTED __init_waitqueue_head
 EXPORTED __kmalloc
@@ -48,19 +46,15 @@ EXPORTED __list_add_valid
 EXPORTED __list_del_entry_valid
 EXPORTED __mutex_init
 EXPORTED __per_cpu_offset
-MISSING  __pte_to_phys
 EXPORTED __put_task_struct
 EXPORTED __rcu_read_lock
 EXPORTED __rcu_read_unlock
-MISSING  __set_fixmap
 EXPORTED __stack_chk_fail
 EXPORTED __stack_chk_guard
 EXPORTED __sw_hweight64
 EXPORTED __wake_up
 EXPORTED _ctype
-EXPORTED _raw_spin_lock
 EXPORTED _raw_spin_lock_irqsave
-EXPORTED _raw_spin_unlock
 EXPORTED _raw_spin_unlock_irqrestore
 EXPORTED _raw_write_lock
 EXPORTED _raw_write_lock_irqsave
@@ -68,20 +62,16 @@ EXPORTED _raw_write_unlock
 EXPORTED _raw_write_unlock_irqrestore
 EXPORTED arm64_const_caps_ready
 EXPORTED clear_bit
-MISSING  copy_to_kernel_nofault
 EXPORTED cpu_hwcap_keys
 EXPORTED cpu_hwcaps
 EXPORTED crypto_alloc_shash
 EXPORTED crypto_destroy_tfm
-EXPORTED d_path
 EXPORTED dentry_path_raw
 EXPORTED down_read_trylock
 EXPORTED down_write
-EXPORTED fd_install
 EXPORTED filp_close
 EXPORTED filp_open
 EXPORTED find_next_bit
-EXPORTED find_pid_ns
 EXPORTED finish_wait
 EXPORTED flex_array_alloc
 EXPORTED flex_array_free
@@ -91,14 +81,10 @@ EXPORTED flex_array_prealloc
 EXPORTED flex_array_put
 EXPORTED fput
 EXPORTED free_pages
-EXPORTED get_pid_task
-EXPORTED get_unused_fd_flags
-MISSING  init_mm
 EXPORTED init_pid_ns
 EXPORTED init_uts_ns
 EXPORTED init_wait_entry
 EXPORTED kallsyms_lookup_name
-EXPORTED kernel_read
 EXPORTED kfree
 EXPORTED kmalloc_caches
 EXPORTED kmalloc_debug_caches
@@ -109,37 +95,24 @@ EXPORTED krealloc
 EXPORTED kstrdup
 EXPORTED kstrtouint
 EXPORTED kstrtoull
-MISSING  ksu_lookup_kernel_symbols
-MISSING  ksu_module_blacklist_init
 EXPORTED ktime_get
-MISSING  kvcalloc
 EXPORTED memcmp
 EXPORTED memcpy
 EXPORTED memset
 EXPORTED memstart_addr
-MISSING  mntns_operations
 EXPORTED module_put
 EXPORTED mutex_lock
 EXPORTED mutex_lock_interruptible
 EXPORTED mutex_unlock
-MISSING  ns_get_path
-EXPORTED override_creds
 EXPORTED param_ops_bool
 MISSING  param_ops_int
 MISSING  param_ops_ulong
-EXPORTED path_get
-MISSING  path_mount
-MISSING  path_umount
 EXPORTED prepare_to_wait_event
 EXPORTED printk
-EXPORTED revert_creds
 EXPORTED schedule
-MISSING  selinux_inode
 EXPORTED set_bit
-EXPORTED set_fs_pwd
 EXPORTED snprintf
 EXPORTED sscanf
-EXPORTED stop_machine
 EXPORTED strchr
 EXPORTED strchrnul
 EXPORTED strcmp
@@ -164,6 +137,6 @@ EXPORTED vfs_write
 EXPORTED vzalloc
 EXPORTED warn_slowpath_fmt
 EXPORTED warn_slowpath_null
--rw-r--r-- 1 runner runner 440616 Dec 22 09:45 /home/runner/work/ghostlock-app/ghostlock-app/out/ksu_raw.ko
-9c65d860885466eb5b44d710cd7d57bff7d68495ec3b470064797d16a17f0b0d  /home/runner/work/ghostlock-app/ghostlock-app/out/ksu_raw.ko
+-rw-r--r-- 1 runner runner 439168 Dec 22 10:00 /home/runner/work/ghostlock-app/ghostlock-app/out/ksu_raw.ko
+53fe79232613ddea8aa4291b9e8c3b884ab0c0ed70f938ebed7be9482b0acd30  /home/runner/work/ghostlock-app/ghostlock-app/out/ksu_raw.ko
 BUILD_OK

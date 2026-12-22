@@ -5,8 +5,6 @@
                  U __cpu_online_mask
                  U __cpu_possible_mask
                  U __dynamic_pr_debug
-                 U __flush_dcache_area
-                 U __flush_icache_range
                  U __get_free_pages
                  U __init_waitqueue_head
                  U __kmalloc
@@ -14,19 +12,15 @@
                  U __list_del_entry_valid
                  U __mutex_init
                  U __per_cpu_offset
-                 U __pte_to_phys
                  U __put_task_struct
                  U __rcu_read_lock
                  U __rcu_read_unlock
-                 U __set_fixmap
                  U __stack_chk_fail
                  U __stack_chk_guard
                  U __sw_hweight64
                  U __wake_up
                  U _ctype
-                 U _raw_spin_lock
                  U _raw_spin_lock_irqsave
-                 U _raw_spin_unlock
                  U _raw_spin_unlock_irqrestore
                  U _raw_write_lock
                  U _raw_write_lock_irqsave
@@ -34,20 +28,16 @@
                  U _raw_write_unlock_irqrestore
                  U arm64_const_caps_ready
                  U clear_bit
-                 U copy_to_kernel_nofault
                  U cpu_hwcap_keys
                  U cpu_hwcaps
                  U crypto_alloc_shash
                  U crypto_destroy_tfm
-                 U d_path
                  U dentry_path_raw
                  U down_read_trylock
                  U down_write
-                 U fd_install
                  U filp_close
                  U filp_open
                  U find_next_bit
-                 U find_pid_ns
                  U finish_wait
                  U flex_array_alloc
                  U flex_array_free
@@ -57,14 +47,10 @@
                  U flex_array_put
                  U fput
                  U free_pages
-                 U get_pid_task
-                 U get_unused_fd_flags
-                 U init_mm
                  U init_pid_ns
                  U init_uts_ns
                  U init_wait_entry
                  U kallsyms_lookup_name
-                 U kernel_read
                  U kfree
                  U kmalloc_caches
                  U kmalloc_debug_caches
@@ -75,37 +61,24 @@
                  U kstrdup
                  U kstrtouint
                  U kstrtoull
-                 U ksu_lookup_kernel_symbols
-                 U ksu_module_blacklist_init
                  U ktime_get
-                 U kvcalloc
                  U memcmp
                  U memcpy
                  U memset
                  U memstart_addr
-                 U mntns_operations
                  U module_put
                  U mutex_lock
                  U mutex_lock_interruptible
                  U mutex_unlock
-                 U ns_get_path
-                 U override_creds
                  U param_ops_bool
                  U param_ops_int
                  U param_ops_ulong
-                 U path_get
-                 U path_mount
-                 U path_umount
                  U prepare_to_wait_event
                  U printk
-                 U revert_creds
                  U schedule
-                 U selinux_inode
                  U set_bit
-                 U set_fs_pwd
                  U snprintf
                  U sscanf
-                 U stop_machine
                  U strchr
                  U strchrnul
                  U strcmp
